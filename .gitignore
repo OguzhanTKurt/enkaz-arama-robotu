@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+olcumler/*.csv
+.DS_Store
+Thumbs.db
