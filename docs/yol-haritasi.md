@@ -8,12 +8,13 @@ Her aşama bir öncekinin üzerine eklenir; geçici kurulum yapılmaz.
 - [x] PC'den anahtarla şifresiz SSH
 
 ## 1 · Cat6 bağlantısı 🔄
-- [ ] Sistem güncellemesi, `iperf3`
-- [ ] Pi `eth0` → `192.168.50.2/24` (NetworkManager, ağ geçidi yok)
-- [ ] PC Ethernet → `192.168.50.1/24`
-- [ ] Bağlantı hızı 1000 Mb/s
+- [x] Sistem güncellemesi, `iperf3`
+- [x] Pi `eth0` → `192.168.50.2/24` (NetworkManager, ağ geçidi yok)
+- [x] PC Ethernet → `192.168.50.1/24`
+- [x] Bağlantı hızı 1000 Mb/s (1 m referans)
 - [ ] `ping` (20 paket) ve 10 dakikalık uzun ping
-- [ ] `iperf3` iki yönde
+- [x] `iperf3` iki yönde, 1 m referans: 949 / 911 Mbit/s
+- [ ] Aynı testler 20 m robot kablosuyla
 - [ ] Sonuçlar `docs/olcumler/` altında
 
 ## 2 · Veri alışverişi testi
