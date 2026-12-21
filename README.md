@@ -1,60 +1,131 @@
-# Enkaz Arama Robotu
+<div align="center">
 
-Kablolu (Cat6) haberleşme altyapılı, gerçek zamanlı görüntü ve ses aktarımlı enkaz altı arama-kurtarma robotu.
-Kastamonu Üniversitesi Bilgisayar Mühendisliği bitirme projesi.
+# 🛰️ Enkaz Arama Robotu
 
-Robot, enkaz içine 20 m'lik ince Cat6 kabloyla bağlı olarak girer. Operatör bilgisayarı ile robot arasındaki
-tüm görüntü, ses ve komut trafiği bu kablo üzerinden akar; robot kendi bataryasıyla çalışır.
+**Kablolu (Cat6) haberleşmeli, gerçek zamanlı görüntü ve ses aktarımlı enkaz altı arama-kurtarma robotu**
 
-## Mimari
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-green.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi%204%20%2B%20Pico-c51a4a)
+![Dil](https://img.shields.io/badge/Dil-Python%20%7C%20MicroPython-3776ab)
+![Durum](https://img.shields.io/badge/Durum-Geli%C5%9Ftiriliyor-orange)
 
-```
- Operatör PC ──── 20 m Cat6 (Gigabit Ethernet) ──── Raspberry Pi 4 ── USB ── Raspberry Pi Pico
-  (görüntü, ses,                                      (kamera, ses,          (motor PWM, failsafe,
-   kontrol arayüzü)                                    ağ, komut köprüsü)     INA219, ADXL345)
-                                                                                 │
-                                                                     2 × TB6612FNG ── 4 × JGA25-370
+Kastamonu Üniversitesi · Bilgisayar Mühendisliği · Bitirme Projesi
+
+</div>
+
+---
+
+## İçindekiler
+- [Neden bu proje?](#neden-bu-proje)
+- [Nasıl çalışır?](#nasıl-çalışır)
+- [Ölçülebilir hedefler](#ölçülebilir-hedefler)
+- [Donanım](#donanım)
+- [Yol haritası](#yol-haritası)
+- [Depo yapısı](#depo-yapısı)
+- [Ekip](#ekip)
+- [Katkı ve lisans](#katkı-ve-lisans)
+
+## Neden bu proje?
+
+Deprem sonrası enkazda ilk saatler hayati önemdedir. Enkaz boşluklarına giren küçük robotlar, kurtarma
+ekiplerinin göremediği yerleri görmelerini ve enkaz altındakilerle konuşabilmelerini sağlar. Ancak kablosuz
+haberleşme beton ve donatı içinde hızla zayıflar; bağlantı koptuğunda robot da görüntü de kaybolur.
+
+Bu proje, haberleşmeyi **ince bir Cat6 kablo** üzerinden taşıyarak bu sorunu ortadan kaldırmayı ve
+bunu **ölçülebilir** biçimde göstermeyi amaçlar: gecikme, paket kaybı, görüntü gecikmesi ve güvenlik
+davranışları (failsafe, takılma tespiti) sayılarla raporlanır.
+
+## Nasıl çalışır?
+
+```mermaid
+flowchart LR
+    PC["💻 Operatör PC<br/>görüntü · ses · sürüş"]
+    PI["Raspberry Pi 4<br/>kamera · ses kartı · ağ<br/>komut köprüsü"]
+    PICO["Raspberry Pi Pico<br/>motor PWM · failsafe<br/>INA219 · ADXL345"]
+    DRV["2 × TB6612FNG"]
+    MOT["4 × JGA25-370<br/>12 V 60 rpm"]
+    BAT["🔋 3S Li-ion + BMS"]
+
+    PC <-- "20 m Cat6<br/>Gigabit Ethernet" --> PI
+    PI <-- USB --> PICO
+    PICO --> DRV --> MOT
+    BAT -. 12 V .-> DRV
+    BAT -. "XL4015 → 5 V" .-> PI
 ```
 
 | Katman | Görev |
 |---|---|
-| **PC** | Görüntü/ses alma, klavye/joystick ile sürüş, ölçüm kayıtları |
-| **Raspberry Pi 4** | Kamera (H.264), USB ses kartı, ağ, PC ↔ Pico komut köprüsü |
-| **Raspberry Pi Pico** | Motor PWM ve rampa, failsafe (komut kesilirse dur), akım ve eğim ölçümü, takılma tespiti |
+| **Operatör PC** | Canlı görüntü ve ses, klavye/joystick ile sürüş, ölçüm kayıtları |
+| **Raspberry Pi 4** | Kamera (donanım H.264), USB ses kartı, ağ, PC ↔ Pico komut köprüsü |
+| **Raspberry Pi Pico** | Motor PWM ve yumuşak kalkış, failsafe, akım ve eğim ölçümü, takılma tespiti |
 
-Motorlar bilinçli olarak Pico'dan sürülür: Pi'deki Linux takılsa bile Pico kendi döngüsünde komut kesintisini
-algılayıp motorları durdurur.
+**Tasarım kararı:** Motorlar bilinçli olarak Pico'dan sürülür. Pi üzerindeki Linux takılsa ya da yeniden
+başlasa bile Pico kendi döngüsünde komut kesintisini algılar ve motorları durdurur.
+
+Mimarinin ayrıntıları: [`docs/mimari.md`](docs/mimari.md)
+
+## Ölçülebilir hedefler
+
+| Metrik | Hedef | Nasıl ölçülür |
+|---|---|---|
+| Komut kanalı gidiş-dönüş süresi (p95) | **< 50 ms** | PC ↔ Pi yankı testi, CSV kaydı |
+| Paket kaybı | **< %0,1** | Numaralı paketler, uzun süreli test |
+| Görüntü gecikmesi (camdan cama) | **< 150 ms** | Ekrandaki kronometre + kamera görüntüsü aynı karede |
+| Failsafe tepki süresi | **≤ 500 ms** | Kablo çekildikten motorlar durana kadar |
+| Takılma tespiti | Akım artışı ≥ %40, ≥ 300 ms | INA219 akım kaydı |
 
 ## Donanım
 
-Ayrıntılı liste ve bağlantılar için [`docs/donanim.md`](docs/donanim.md) ve [`docs/guc-hatti.md`](docs/guc-hatti.md).
+| Grup | Parçalar |
+|---|---|
+| Hesaplama | Raspberry Pi 4 (8 GB), Raspberry Pi Pico |
+| Görüntü ve ses | Raspberry Pi kamera, USB ses kartı, yaka mikrofonu, PAM8403 + hoparlör |
+| Tahrik | 4 × JGA25-370 12 V 60 rpm, 2 × TB6612FNG |
+| Güç | 3S Li-ion (Aspilsan INR18650A28) + BMS, XL4015, 10 A sigorta, XT60/XT30 |
+| Sensörler | 2 × INA219 (akım + batarya gerilimi), ADXL345 (eğim) |
+| Aydınlatma | 2 × 3 W LED, sabit akım sürücü, PWM ile parlaklık |
+| Haberleşme | 20 m Cat6 |
+
+Tam liste: [`docs/donanim.md`](docs/donanim.md) · Güç hattı ve akım bütçesi: [`docs/guc-hatti.md`](docs/guc-hatti.md)
 
 ## Yol haritası
 
-| Aşama | İş | Bitiş ölçütü | Durum |
+Proje, her aşamanın bir öncekinin üzerine eklendiği **modüler** bir sırayla ilerler. Hiçbir parça iki kez
+kurulmaz: güç hattı ilk günden son kesitiyle çekilir, her modül konnektörle bağlanır, ileride gelecek
+parçalar için yer baştan ayrılır.
+
+| # | Aşama | Bitiş ölçütü | Durum |
 |---|---|---|---|
-| 0 | Pi kurulumu (Raspberry Pi OS Lite 64-bit) | PC'den SSH ile bağlanılıyor | ⏳ |
-| 1 | Cat6 bağlantısı, sabit IP | ping ve iperf3 sonuçları alındı | ⬜ |
-| 2 | Veri alışverişi testi | RTT, kayıp ve jitter ölçülüp CSV'ye yazıldı | ⬜ |
-| 3 | Kamera | Görüntü PC'ye geliyor, gecikmesi ölçüldü | ⬜ |
-| 4 | Ana güç hattı, Pi'nin bataryaya geçmesi | Yük altında `vcgencmd get_throttled` = `0x0` | ⬜ |
+| 0 | Raspberry Pi kurulumu | PC'den şifresiz SSH | ✅ |
+| 1 | Cat6 bağlantısı ve sabit IP | 1000 Mb/s bağlantı, ping ve iperf3 sonuçları | 🔄 |
+| 2 | Veri alışverişi testi | RTT, kayıp ve jitter CSV'de | ⬜ |
+| 3 | Kamera | Canlı görüntü, gecikmesi ölçülmüş | ⬜ |
+| 4 | Ana güç hattı, Pi bataryada | Yük altında `get_throttled = 0x0` | ⬜ |
 | 5 | Pico ve motorlar | 4 motor rampayla dönüyor | ⬜ |
-| 6 | Uzaktan sürüş ve failsafe | Kablo çekilince motorlar duruyor | ⬜ |
-| 7 | Gövde ve saha testi | Modüller gövdede, engelli ortamda sürüş | ⬜ |
-| + | INA219, ses, LED | Önceden ayrılan konnektörlere takılıyor | ⬜ |
+| 6 | Uzaktan sürüş ve failsafe | Kablo çekilince motorlar ≤ 500 ms'de duruyor | ⬜ |
+| 7 | Gövde ve saha testi | Engelli ortamda sürüş | ⬜ |
+| + | Akım ölçümü, ses, aydınlatma | Ayrılmış konnektörlere takılıyor | ⬜ |
 
-**Kural:** Hiçbir şey iki kez kurulmaz. Güç hattı ilk günden son kesitiyle çekilir, her modül konnektörle
-bağlanır, sonradan gelecek parçalar için (ör. INA219) hatlarda önceden yer bırakılır.
+Her aşamanın yapılacaklar listesi: [`docs/yol-haritasi.md`](docs/yol-haritasi.md)
 
-## Klasör yapısı
+## Depo yapısı
 
 ```
-pi/     Raspberry Pi 4 tarafı (ağ, kamera, ses, komut köprüsü)
-pico/   Raspberry Pi Pico yazılımı (MicroPython)
-pc/     Operatör bilgisayarı tarafı (kontrol arayüzü, ölçüm araçları)
-docs/   Donanım listesi, bağlantı şemaları, ölçüm sonuçları
+├── pi/      Raspberry Pi 4 tarafı (ağ, kamera, ses, komut köprüsü)
+├── pico/    Raspberry Pi Pico yazılımı (MicroPython)
+├── pc/      Operatör bilgisayarı (kontrol arayüzü, ölçüm araçları)
+└── docs/    Mimari, donanım, güç hattı, yol haritası, ölçüm sonuçları
 ```
 
-## Lisans
+## Ekip
 
-MIT — bkz. [`LICENSE`](LICENSE).
+| Kişi | Rol |
+|---|---|
+| Dr. Öğr. Üyesi Yusuf Gürcan Şahin | Proje yürütücüsü, danışman |
+| Oğuzhan Talha Kurt | Donanım, gömülü yazılım, sistem entegrasyonu |
+| Muhammed Yusuf Ayar | Yazılım |
+
+## Katkı ve lisans
+
+Öneri ve hata bildirimleri için [issue](../../issues) açabilirsiniz; katkı kuralları [`CONTRIBUTING.md`](CONTRIBUTING.md) dosyasında.
+Proje [MIT lisansı](LICENSE) ile açık kaynaktır.
