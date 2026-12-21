@@ -6,11 +6,13 @@
 #            .\goruntu_al.ps1 -Pi 192.168.50.2 -Port 5000
 param(
   [string]$Pi = "192.168.50.2",
-  [int]$Port = 5000
+  [int]$Port = 5000,
+  [int]$Fps = 30
 )
 
 Write-Host "Bağlanılıyor: tcp://${Pi}:${Port}  (kapatmak için pencere içindeyken q)"
 ffplay -hide_banner -loglevel warning `
-  -f h264 -fflags nobuffer -flags low_delay -framedrop `
+  -f h264 -framerate $Fps -fflags nobuffer -flags low_delay -framedrop `
+  -sync ext -vf setpts=0 `
   -window_title "Enkaz Robotu - Kamera" `
   "tcp://${Pi}:${Port}"

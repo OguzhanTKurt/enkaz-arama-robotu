@@ -22,10 +22,10 @@ Her aşama bir öncekinin üzerine eklenir; geçici kurulum yapılmaz.
 - [ ] RTT (ortalama, p95, en kötü), kayıp, jitter
 - [ ] CSV kaydı ve özet rapor
 
-## 3 · Kamera
-- [ ] `rpicam-hello` ile kamera testi
-- [ ] H.264 → RTP/UDP yayın, PC'de oynatma
-- [ ] Camdan cama gecikme ölçümü
+## 3 · Kamera ✅
+- [x] `rpicam-hello` ile kamera testi (OV5647)
+- [x] H.264 → TCP yayın, PC'de ffplay ile oynatma
+- [x] Camdan cama gecikme ölçümü: ~210 ms (720p30)
 
 ## 4 · Ana güç hattı, Pi bataryada
 - [ ] Batarya → XT60 → sigorta → dağıtım

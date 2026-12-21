@@ -99,7 +99,7 @@ parçalar için yer baştan ayrılır.
 | 0 | Raspberry Pi kurulumu | PC'den şifresiz SSH | ✅ |
 | 1 | Cat6 bağlantısı ve sabit IP | 1000 Mb/s bağlantı, ping ve iperf3 sonuçları | 🔄 |
 | 2 | Veri alışverişi testi | RTT, kayıp ve jitter CSV'de | ⬜ |
-| 3 | Kamera | Canlı görüntü, gecikmesi ölçülmüş | ⬜ |
+| 3 | Kamera | Canlı görüntü, gecikmesi ölçülmüş | ✅ |
 | 4 | Ana güç hattı, Pi bataryada | Yük altında `get_throttled = 0x0` | ⬜ |
 | 5 | Pico ve motorlar | 4 motor rampayla dönüyor | ⬜ |
 | 6 | Uzaktan sürüş ve failsafe | Kablo çekilince motorlar ≤ 500 ms'de duruyor | ⬜ |

@@ -7,6 +7,9 @@
 # Kullanım:
 #   ./kamera_yayin.sh                          # 1280x720, 30 fps, 3 Mbit/s
 #   GENISLIK=1920 YUKSEKLIK=1080 ./kamera_yayin.sh
+#
+# PC'den başlatırken ssh -t kullanın; böylece Ctrl+C yayını Pi'de de kapatır:
+#   ssh -t pi@192.168.50.2 "~/enkaz-arama-robotu/pi/kamera_yayin.sh"
 set -uo pipefail
 
 PORT="${PORT:-5000}"
@@ -17,7 +20,7 @@ BITRATE="${BITRATE:-3000000}"   # bit/s
 INTRA="${INTRA:-15}"            # anahtar kare aralığı; düşük = izleyici hızlı bağlanır
 
 # Önceki bir yayın kamerayı tutuyorsa kapat
-pkill -x rpicam-vid 2>/dev/null && sleep 1
+pkill -9 -x rpicam-vid 2>/dev/null && sleep 1
 
 trap 'pkill -x rpicam-vid 2>/dev/null; exit 0' INT TERM
 
