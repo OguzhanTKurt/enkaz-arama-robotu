@@ -30,7 +30,7 @@ sequenceDiagram
     participant Pi as Raspberry Pi 4
     participant Pico as Pico
     PC->>Pi: Sürüş komutu (UDP, ~20 Hz)
-    Pi->>Pico: Komut (USB seri)
+    Pi->>Pico: Komut (UART)
     Pico-->>Pi: Telemetri (akım, gerilim, eğim)
     Pi-->>PC: Telemetri
     Pi-->>PC: Görüntü (H.264 / RTP)
@@ -48,6 +48,7 @@ sequenceDiagram
 | STBY (iki sürücü ortak) | GP14 | GP14 |
 | LED PWM (AOD4184) | GP15 | |
 | I²C0 SDA / SCL (INA219 ×2, ADXL345) | GP16 / GP17 | |
+| UART0 TX / RX (Pi pin 10 / pin 8) | GP0 / GP1 | |
 
 ## I²C adresleri
 

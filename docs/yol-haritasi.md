@@ -42,7 +42,7 @@ Her aşama bir öncekinin üzerine eklenir; geçici kurulum yapılmaz.
 
 ## 6 · Uzaktan sürüş ve failsafe
 - [ ] PC kontrol arayüzü (klavye/joystick)
-- [ ] Pi komut köprüsü (UDP ↔ USB seri)
+- [ ] Pi komut köprüsü (UDP ↔ UART)
 - [ ] Pico failsafe: 500 ms komut yoksa dur
 - [ ] Kablo çekme testi, tepki süresi ölçümü
 

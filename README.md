@@ -47,7 +47,7 @@ flowchart LR
     BAT["🔋 3S Li-ion + BMS"]
 
     PC <-- "20 m Cat6<br/>Gigabit Ethernet" --> PI
-    PI <-- USB --> PICO
+    PI <-- UART --> PICO
     PICO --> DRV --> MOT
     BAT -. 12 V .-> DRV
     BAT -. "XL4015 → 5 V" .-> PI
