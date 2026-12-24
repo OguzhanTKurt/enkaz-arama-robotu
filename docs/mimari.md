@@ -41,10 +41,11 @@ sequenceDiagram
 
 ## Pico pin planı
 
+Aynı taraftaki iki motorun girişleri sürücünün dibinde köprülüdür (PWMA–PWMB, AIN1–BIN1, AIN2–BIN2).
+
 | İşlev | Sol sürücü | Sağ sürücü |
 |---|---|---|
-| PWMA / AIN1 / AIN2 | GP2 / GP3 / GP4 | GP8 / GP9 / GP10 |
-| PWMB / BIN1 / BIN2 | GP5 / GP6 / GP7 | GP11 / GP12 / GP13 |
+| PWM / IN1 / IN2 | GP2 / GP3 / GP4 | GP8 / GP9 / GP10 |
 | STBY (iki sürücü ortak) | GP14 | GP14 |
 | LED PWM (AOD4184) | GP15 | |
 | I²C0 SDA / SCL (INA219 ×2, ADXL345) | GP16 / GP17 | |

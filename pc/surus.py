@@ -13,6 +13,7 @@ import time
 import tkinter as tk
 
 GONDERME_MS = 50          # 20 Hz
+DUSUK_BATARYA_MV = 9900   # 3S: hücre başına 3,3 V
 KADEMELER = {"1": 20, "2": 40, "3": 60, "4": 80, "5": 100}
 TUSLAR = {"w": "ileri", "up": "ileri", "s": "geri", "down": "geri",
           "a": "sol", "left": "sol", "d": "sag", "right": "sag"}
@@ -30,6 +31,10 @@ def tekerlek_hizi(yonler, hiz):
     return ileri * hiz, ileri * hiz
 
 
+def amper(ma):
+    return "?" if ma < 0 else f"{ma / 1000:.2f} A"
+
+
 class Surus:
     def __init__(self, kok, hedef):
         self.kok, self.hedef = kok, hedef
@@ -42,7 +47,7 @@ class Surus:
         kok.title("Enkaz Robotu - Sürüş")
         kok.configure(bg="#16191d", padx=24, pady=18)
         self.satirlar = {}
-        for ad in ("Köprü", "Pico", "Motorlar", "Hız", "Işık"):
+        for ad in ("Köprü", "Pico", "Motorlar", "Batarya", "Akım", "Hız", "Işık"):
             cerceve = tk.Frame(kok, bg="#16191d")
             cerceve.pack(fill="x", pady=3)
             tk.Label(cerceve, text=ad, width=10, anchor="w", font=("Segoe UI", 13),
@@ -81,7 +86,7 @@ class Surus:
         for _ in range(20):
             try:
                 alan = self.sock.recv(256).decode("ascii").split(",")
-                if alan[0] == "T" and len(alan) == 5:
+                if alan[0] == "T" and len(alan) == 8:
                     self.durum = [int(x) for x in alan[1:]]
                     self.son_cevap = time.monotonic()
             except BlockingIOError:
@@ -99,12 +104,20 @@ class Surus:
         bagli = self.son_cevap is not None and time.monotonic() - self.son_cevap < 0.5
         self.yaz("Köprü", "VAR" if bagli else "YOK", yesil if bagli else kirmizi)
         if bagli and self.durum[0]:
-            _, failsafe, sol, sag = self.durum
+            _, failsafe, sol, sag, mv, ma_sol, ma_sag = self.durum
             self.yaz("Pico", "FAILSAFE" if failsafe else "VAR", kirmizi if failsafe else yesil)
             self.yaz("Motorlar", f"sol %{sol}   sağ %{sag}")
+            if mv < 0:
+                self.yaz("Batarya", "ölçülemiyor", kirmizi)
+            elif mv < DUSUK_BATARYA_MV:
+                self.yaz("Batarya", f"{mv / 1000:.1f} V  DÜŞÜK, şarj et", kirmizi)
+            else:
+                self.yaz("Batarya", f"{mv / 1000:.1f} V", yesil)
+            self.yaz("Akım", f"sol {amper(ma_sol)}   sağ {amper(ma_sag)}")
         else:
             self.yaz("Pico", "YOK" if bagli else "-", kirmizi if bagli else "white")
-            self.yaz("Motorlar", "-")
+            for ad in ("Motorlar", "Batarya", "Akım"):
+                self.yaz(ad, "-")
         self.yaz("Hız", f"%{self.hiz}")
         self.yaz("Işık", "AÇIK" if self.led else "kapalı")
         self.kok.after(GONDERME_MS, self.dongu)

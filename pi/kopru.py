@@ -6,9 +6,10 @@ PC'den 250 ms komut gelmezse Pico'ya "dur" yollar ve susar; ardından Pico'nun
 kendi failsafe'i de devreye girer. Pico takılı olmasa da çalışır ve bekler.
 
 UDP (PC -> Pi)      S,<sol>,<sag>,<led>            sol/sag -100..100, led 0..100
-UDP (Pi -> PC)      T,<pico>,<failsafe>,<sol>,<sag>  pico: 1 = Pico cevap veriyor
+UDP (Pi -> PC)      T,<pico>,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>
+                    pico: 1 = Pico cevap veriyor; ölçülemeyen değer -1
 UART (iki yön)      aynı düzen, sonunda *XX sağlama toplamı:  S,50,50,0*1F
-                    Pico'dan gelen: T,<failsafe>,<sol>,<sag>*XX
+                    Pico'dan gelen: T,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>*XX
 
 Kullanım:  python3 kopru.py            (normalde robot-kopru servisi çalıştırır)
 """
@@ -144,7 +145,8 @@ def main() -> None:
     son_komut = 0.0
     surus_acik = False
     led = 0
-    pico = ("1", "0", "0")    # failsafe, sol, sag
+    pico = ("1", "0", "0", "-1", "-1", "-1")   # failsafe, sol, sag, mV, mA, mA
+    pico_var = False
     son_pico = -PICO_ZAMAN_ASIMI
     son_durum = 0.0
 
@@ -173,8 +175,12 @@ def main() -> None:
         if seri.fd is not None and seri.fd in hazir:
             for satir in seri.satirlar():
                 alan = coz(satir)
-                if alan and alan[0] == "T" and len(alan) == 4:
+                if alan and alan[0] == "T" and len(alan) == 7:
                     pico, son_pico = tuple(alan[1:]), simdi
+
+        if pico_var != (simdi - son_pico < PICO_ZAMAN_ASIMI):
+            pico_var = not pico_var
+            print("Pico bağlandı" if pico_var else "Pico'dan cevap kesildi", flush=True)
 
         if surus_acik and simdi - son_komut > PC_ZAMAN_ASIMI:
             surus_acik = False
@@ -183,9 +189,8 @@ def main() -> None:
 
         if surus_acik and simdi - son_durum >= DURUM_ARALIGI:
             son_durum = simdi
-            var = int(simdi - son_pico < PICO_ZAMAN_ASIMI)
             try:
-                sock.sendto(f"T,{var},{','.join(pico)}".encode(), pc)
+                sock.sendto(f"T,{int(pico_var)},{','.join(pico)}".encode(), pc)
             except OSError:
                 pass
 
