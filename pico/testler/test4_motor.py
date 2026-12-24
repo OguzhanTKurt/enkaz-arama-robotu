@@ -1,4 +1,6 @@
-"""Test 4: motorlar. Sol ileri, sol geri, sağ ileri, sağ geri (2'şer saniye, %40).
+"""Test 4: önce LED, sonra motorlar.
+
+Sol ileri, sol geri, sağ ileri, sağ geri (2'şer saniye, %40).
 
 Tekerlekler havada olmalı. Acil durumda XT60 çekilir.
 """
@@ -63,6 +65,19 @@ def dondur(taraf, ileri):
     return True
 
 
+def led_testi():
+    led = PWM(Pin(15))
+    led.freq(1000)
+    try:
+        for yuzde in (25, 100):
+            print("LED %%%d yanıyor" % yuzde)
+            led.duty_u16(yuzde * 65535 // 100)
+            time.sleep(2)
+    finally:
+        led.duty_u16(0)
+    print("   (LED yanmadıysa AOD4184'ün GP15 (H12) teline ve 5 V girişine bak)")
+
+
 def test():
     for taraf in ("SOL", "SAĞ"):
         olcum = olc(TARAFLAR[taraf][3])
@@ -70,8 +85,9 @@ def test():
             print("TEST 4 BAŞLAMADI: %s tarafa batarya gelmiyor (%.1f V)." % (taraf, olcum[0]))
             print("XT60 ve iki XT30 takılı mı?")
             return
+    led_testi()
     for kalan in (3, 2, 1):
-        print("Başlıyor: %d" % kalan)
+        print("Motorlar başlıyor: %d" % kalan)
         time.sleep(1)
     for taraf in ("SOL", "SAĞ"):
         for ileri in (True, False):

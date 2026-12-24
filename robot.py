@@ -4,8 +4,8 @@
     python robot.py kur      Pi'ye yazılımı kurar, açılışta kendiliğinden başlatır
     python robot.py test1    Pi'nin durumu ve kamera görüntüsü
     python robot.py test2    Pico: LED, kısa devre araması, ana kodun yüklenmesi
-    python robot.py test3    INA219'lar ve batarya gerilimi
-    python robot.py test4    Motorlar (tekerlekler havada)
+    python robot.py test3    INA219'lar, batarya gerilimi ve ADXL345
+    python robot.py test4    LED ve motorlar (tekerlekler havada)
     python robot.py test5    Pi ile Pico konuşuyor mu
     python robot.py sur      Kamera görüntüsü ve sürüş penceresi
 """
@@ -115,7 +115,7 @@ def test2(pi: str) -> None:
 
 
 def test3(pi: str) -> None:
-    pico_testi(pico_portu(), "test3_ina219.py")
+    pico_testi(pico_portu(), "test3_i2c.py")
 
 
 def test4(pi: str) -> None:

@@ -1,7 +1,7 @@
 """Test 2: Pico çalışıyor mu, pertinaksta kısa devre var mı.
 
-Pertinaksta YALNIZ Pico takılıyken çalıştırılır; INA219'lar, TB6612'ler, Pi fişi
-ve batarya ayrı olmalı. Kısa devreyi bulur, kopuk ya da yanlış yere giden teli bulamaz.
+Pertinaksta YALNIZ Pico takılıyken çalıştırılır; INA219'lar, ADXL345, TB6612'ler,
+AOD4184 (LED), Pi fişi ve batarya ayrı olmalı. Kısa devreyi bulur, kopuk ya da yanlış yere giden teli bulamaz.
 """
 import time
 from machine import Pin
@@ -13,7 +13,7 @@ PINLER = {
     6: ("H23", "boş"), 7: ("H22", "boş"), 8: ("H21", "sağ PWM"),
     9: ("H20", "sağ IN1"), 10: ("H18", "sağ IN2"), 11: ("H17", "boş"),
     12: ("H16", "boş"), 13: ("H15", "boş"), 14: ("H13", "STBY"),
-    15: ("H12", "boş"), 16: ("A12", "SDA"), 17: ("A13", "SCL"),
+    15: ("H12", "LED"), 16: ("A12", "SDA"), 17: ("A13", "SCL"),
 }
 
 
@@ -67,7 +67,7 @@ if hatalar:
     print("TEST 2 KALDI:")
     for h in hatalar:
         print("  -", h)
-    print("Pertinaksta Pico'dan başka kart takılıysa çıkarıp tekrar dene.")
+    print("Pertinaksta Pico'dan başka kart ya da AOD4184 takılıysa çıkarıp tekrar dene.")
     print("Değilse yukarıdaki deliklerin lehimine bak.")
     raise RuntimeError("kısa devre")
 print("TEST 2 GEÇTİ: Pico çalışıyor, kısa devre yok.")
