@@ -16,16 +16,14 @@ else
   satir "Kamera" "YOK (Pi kapalıyken şerit kabloya bak)"
 fi
 
-if [ ! -e /dev/serial0 ]; then
-  satir "UART" "KAPALI (kur adımını tekrarla)"
-elif grep -qE 'console=(serial0|ttyS0|ttyAMA0)' /proc/cmdline; then
-  satir "UART" "MEŞGUL (Pi'yi yeniden başlat)"
+if grep -qs '^2e8a$' /sys/class/tty/ttyACM*/device/../idVendor; then
+  satir "Pico USB" "takılı"
 else
-  satir "UART" "hazır"
+  satir "Pico USB" "takılı değil"
 fi
 
 pico=$(journalctl -b -u robot-kopru -o cat 2>/dev/null | grep '^Pico' | tail -n 1)
-[ -n "$pico" ] || pico="henüz cevap vermedi (Test 5'ten önce normal)"
+[ -n "$pico" ] || pico="henüz cevap vermedi (kablo ve ana kod yüklü mü?)"
 satir "Pico" "$pico"
 
 guc=$(vcgencmd get_throttled 2>/dev/null || echo okunamadı)

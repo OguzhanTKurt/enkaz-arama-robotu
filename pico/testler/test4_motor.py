@@ -7,12 +7,18 @@ Tekerlekler havada olmalı. Acil durumda XT60 çekilir.
 import time
 from machine import I2C, Pin, PWM
 
+try:
+    from ayar import SAG_YON, SOL_YON      # robot.py testten önce yükler
+except ImportError:
+    SOL_YON = SAG_YON = 1
+
 HIZ = 40                  # %
 AKIM_SINIRI = 2.0         # A, taraf başına; aşılırsa test durur
 
 stby = Pin(14, Pin.OUT, value=0)
 i2c = I2C(0, sda=Pin(16), scl=Pin(17), freq=100000, timeout=5000)
-TARAFLAR = {"SOL": (2, 3, 4, 0x40), "SAĞ": (8, 9, 10, 0x41)}
+# (PWM, IN1, IN2, INA219 adresi, yön)
+TARAFLAR = {"SOL": (2, 3, 4, 0x40, SOL_YON), "SAĞ": (8, 9, 10, 0x41, SAG_YON)}
 
 
 def olc(adres):
@@ -30,13 +36,14 @@ def olc(adres):
 
 def dondur(taraf, ileri):
     """Bir tarafı 2 s döndürür. Akım sınırı aşılırsa False döner."""
-    pwm_no, in1, in2, adres = TARAFLAR[taraf]
+    pwm_no, in1, in2, adres, yon = TARAFLAR[taraf]
     print("%s taraf %s" % (taraf, "İLERİ" if ileri else "GERİ"))
     pwm = PWM(Pin(pwm_no))
     pwm.freq(20000)
     pwm.duty_u16(0)
-    Pin(in1, Pin.OUT, value=1 if ileri else 0)
-    Pin(in2, Pin.OUT, value=0 if ileri else 1)
+    duz = ileri == (yon > 0)
+    Pin(in1, Pin.OUT, value=1 if duz else 0)
+    Pin(in2, Pin.OUT, value=0 if duz else 1)
     akimlar = []
     try:
         stby.value(1)
@@ -75,7 +82,7 @@ def led_testi():
             time.sleep(2)
     finally:
         led.duty_u16(0)
-    print("   (LED yanmadıysa AOD4184'ün GP15 (H12) teline ve 5 V girişine bak)")
+    print("   (LED henüz bağlı değilse yanmaması normal)")
 
 
 def test():
@@ -94,8 +101,10 @@ def test():
             if not dondur(taraf, ileri):
                 return
     print("TEST 4 BİTTİ. İLERİ yazarken o tarafın iki tekerleği de robotu öne")
-    print("götürecek yöne döndüyse geçti. Ters dönen motorun iki telini değiştir")
-    print("(önce XT60'ı çek), sonra testi tekrarla.")
+    print("götürecek yöne döndüyse geçti. Değilse:")
+    print("  - Bir tarafın iki tekerleği de ters: python robot.py cevir sol  (ya da sag)")
+    print("  - Yalnız bir tekerlek ters: XT60'ı çek, o motorun iki telini değiştir.")
+    print("Sonra testi tekrarla.")
 
 
 try:

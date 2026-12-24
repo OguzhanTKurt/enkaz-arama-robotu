@@ -2,6 +2,8 @@
 """Robotun kurulum, test ve sürüş komutları tek yerden (operatör PC).
 
     python robot.py kur      Pi'ye yazılımı kurar, açılışta kendiliğinden başlatır
+    python robot.py yukle    Ana kodu Pico'ya yükler (Pico bilgisayarın USB'sinde)
+    python robot.py cevir sol   Ters dönen tarafı çevirir (sol ya da sag), Pico'ya yükler
     python robot.py test1    Pi'nin durumu ve kamera görüntüsü
     python robot.py test2    Pico: LED, kısa devre araması, ana kodun yüklenmesi
     python robot.py test3    INA219'lar, batarya gerilimi ve ADXL345
@@ -10,6 +12,7 @@
     python robot.py sur      Kamera görüntüsü ve sürüş penceresi
 """
 import argparse
+import re
 import subprocess
 import sys
 import time
@@ -63,6 +66,19 @@ def pico_testi(port: str, dosya: str) -> int:
     return mpremote(port, "soft-reset", "run", KLASOR / "pico" / "testler" / dosya)
 
 
+def ayar_yukle(port: str) -> None:
+    if mpremote(port, "fs", "cp", KLASOR / "pico" / "ayar.py", ":ayar.py"):
+        dur("Pico'ya yüklenemedi. Pico'yu çıkarıp tak, tekrar dene.")
+
+
+def ana_kod_yukle(port: str) -> None:
+    ayar_yukle(port)
+    if mpremote(port, "fs", "cp", KLASOR / "pico" / "main.py", ":main.py"):
+        dur("Ana kod yüklenemedi. Pico'yu çıkarıp tak, tekrar dene.")
+    mpremote(port, "reset")
+    print("Ana kod Pico'ya yüklendi. LED'in şimdi sönük kalması normal.")
+
+
 def goruntu_ac(pi: str) -> subprocess.Popen:
     """ffplay penceresini açar; kamera henüz hazır değilse birkaç kez dener."""
     komut = ["ffplay", "-hide_banner", "-loglevel", "error",
@@ -108,10 +124,24 @@ def test2(pi: str) -> None:
     port = pico_portu()
     if pico_testi(port, "test2_pico.py"):
         dur("Test 2 geçmedi, ana kod yüklenmedi.")
-    if mpremote(port, "fs", "cp", KLASOR / "pico" / "main.py", ":main.py"):
-        dur("Ana kod yüklenemedi. Pico'yu çıkarıp tak, tekrar dene.")
-    mpremote(port, "reset")
-    print("Ana kod Pico'ya yüklendi. LED'in şimdi sönük kalması normal.")
+    ana_kod_yukle(port)
+
+
+def yukle(pi: str) -> None:
+    ana_kod_yukle(pico_portu())
+
+
+def cevir(taraf: str) -> None:
+    """ayar.py'de bir tarafın yönünü ters çevirir ve Pico'ya yükler."""
+    port = pico_portu()
+    dosya = KLASOR / "pico" / "ayar.py"
+    ad = f"{taraf.upper()}_YON"
+    metin = dosya.read_text(encoding="utf-8")
+    yeni = -int(re.search(rf"^{ad} = (-?1)$", metin, re.M).group(1))
+    dosya.write_text(re.sub(rf"^{ad} = -?1$", f"{ad} = {yeni}", metin, flags=re.M),
+                     encoding="utf-8")
+    ana_kod_yukle(port)
+    print(f"{taraf} tarafın yönü çevrildi. Şimdi: python robot.py test4")
 
 
 def test3(pi: str) -> None:
@@ -120,10 +150,11 @@ def test3(pi: str) -> None:
 
 def test4(pi: str) -> None:
     port = pico_portu()
-    print("Tekerlekler havada olmalı, Pi fişi pertinakstan ayrı olmalı.")
+    print("Tekerlekler havada olmalı.")
     print("Bir şey ters giderse XT60'ı çek. Ctrl+C motorları durdurmaz.")
     if input("Hazırsan e yazıp Enter'a bas: ").strip().lower() != "e":
         dur("Test başlatılmadı.")
+    ayar_yukle(port)
     try:
         pico_testi(port, "test4_motor.py")
     except KeyboardInterrupt:          # Pico'daki testi de kes, sürücüler kapansın
@@ -138,18 +169,21 @@ def sur(pi: str) -> None:
 
 
 def main() -> None:
-    komutlar = {"kur": kur, "test1": test1, "test2": test2, "test3": test3,
+    komutlar = {"kur": kur, "yukle": yukle, "cevir": cevir, "test1": test1, "test2": test2, "test3": test3,
                 "test4": test4, "test5": durum, "sur": sur}
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("komut", choices=komutlar)
+    p.add_argument("taraf", nargs="?", choices=("sol", "sag"), help="yalnız cevir için")
     p.add_argument("--pi", default="192.168.50.2")
     a = p.parse_args()
+    if (a.komut == "cevir") != bool(a.taraf):
+        p.error("cevir için taraf yaz: python robot.py cevir sol  (ya da sag)")
     if sys.platform == "win32":        # Pico'dan gelen Türkçe harfler düzgün görünsün
         import ctypes
         ctypes.windll.kernel32.SetConsoleOutputCP(65001)
     try:
-        komutlar[a.komut](a.pi)
+        komutlar[a.komut](a.taraf if a.komut == "cevir" else a.pi)
     except KeyboardInterrupt:
         pass
 

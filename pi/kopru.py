@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Komut köprüsü (Raspberry Pi): PC <-UDP-> Pi <-UART-> Pico.
+"""Komut köprüsü (Raspberry Pi): PC <-UDP-> Pi <-USB ya da UART-> Pico.
 
 PC'den gelen sürüş komutunu Pico'ya iletir, Pico'nun durumunu PC'ye döner.
 PC'den 250 ms komut gelmezse Pico'ya "dur" yollar ve susar; ardından Pico'nun
 kendi failsafe'i de devreye girer. Pico takılı olmasa da çalışır ve bekler.
 
+Bağlantıyı kendi seçer: Pi'nin USB'sinde Pico varsa onu, yoksa UART'ı
+(/dev/serial0) kullanır. USB sonradan takılıp çıkarılabilir.
+
 UDP (PC -> Pi)      S,<sol>,<sag>,<led>            sol/sag -100..100, led 0..100
 UDP (Pi -> PC)      T,<pico>,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>
                     pico: 1 = Pico cevap veriyor; ölçülemeyen değer -1
-UART (iki yön)      aynı düzen, sonunda *XX sağlama toplamı:  S,50,50,0*1F
+Pico (iki yön)      aynı düzen, sonunda *XX sağlama toplamı:  S,50,50,0*1F
+                    Durum sorusu: P*50 (100 ms'de bir)
                     Pico'dan gelen: T,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>*XX
 
 Kullanım:  python3 kopru.py            (normalde robot-kopru servisi çalıştırır)
 """
 import argparse
+import glob
 import os
 import select
 import socket
@@ -24,7 +29,22 @@ import tty
 PC_ZAMAN_ASIMI = 0.25     # s, PC'den komut gelmezse dur
 PICO_ZAMAN_ASIMI = 0.5    # s, Pico'dan telemetri gelmezse "yok" say
 DURUM_ARALIGI = 0.1       # s, PC'ye durum gönderme aralığı
-PORT_DENEME = 2.0         # s, seri port açılamazsa yeniden deneme
+PORT_DENEME = 2.0         # s, Pico'nun portunu arama ve açma aralığı
+SORU_ARALIGI = 0.1        # s, Pico'ya durum sorma aralığı
+UART_PORTU = "/dev/serial0"
+USB_URETICI = "2e8a"      # Raspberry Pi
+
+
+def pico_portu() -> str:
+    """USB'de Pico varsa onun portu, yoksa UART."""
+    for tty_yolu in sorted(glob.glob("/sys/class/tty/ttyACM*")):
+        try:
+            with open(f"{tty_yolu}/device/../idVendor") as dosya:
+                if dosya.read().strip() == USB_URETICI:
+                    return f"/dev/{os.path.basename(tty_yolu)}"
+        except OSError:
+            continue
+    return UART_PORTU
 
 
 def paketle(govde: str) -> bytes:
@@ -69,17 +89,25 @@ def komut_oku(paket: bytes):
 class SeriPort:
     """Standart kütüphaneyle 115200 8N1; hata olursa kapanır, sonra yeniden açılır."""
 
-    def __init__(self, yol: str):
-        self.yol = yol
+    def __init__(self, sabit_yol=None):
+        self.sabit_yol = sabit_yol
+        self.yol = None
         self.fd = None
         self.tampon = b""
         self.son_deneme = -PORT_DENEME
         self.hata_yazildi = False
 
     def ac(self, simdi: float) -> None:
-        if self.fd is not None or simdi - self.son_deneme < PORT_DENEME:
+        """Doğru port açık değilse açar; USB takılıp çıkarılınca hattı değiştirir."""
+        if simdi - self.son_deneme < PORT_DENEME:
             return
         self.son_deneme = simdi
+        yol = self.sabit_yol or pico_portu()
+        if self.fd is not None:
+            if yol == self.yol:
+                return
+            self.kapat()
+        self.yol = yol
         fd = None
         try:
             fd = os.open(self.yol, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
@@ -96,7 +124,10 @@ class SeriPort:
                 self.hata_yazildi = True
             return
         self.fd, self.tampon, self.hata_yazildi = fd, b"", False
-        print(f"Seri port açıldı: {self.yol}", flush=True)
+        print(f"Seri port açıldı: {self.yol} ({self.tur()})", flush=True)
+
+    def tur(self) -> str:
+        return "UART" if self.yol == UART_PORTU else "USB"
 
     def kapat(self) -> None:
         if self.fd is not None:
@@ -131,7 +162,7 @@ class SeriPort:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="PC <-> Pico komut köprüsü")
-    p.add_argument("--seri", default="/dev/serial0")
+    p.add_argument("--seri", help="portu elle seç (verilmezse kendisi bulur)")
     p.add_argument("--port", type=int, default=5006, help="UDP portu")
     a = p.parse_args()
 
@@ -148,7 +179,7 @@ def main() -> None:
     pico = ("1", "0", "0", "-1", "-1", "-1")   # failsafe, sol, sag, mV, mA, mA
     pico_var = False
     son_pico = -PICO_ZAMAN_ASIMI
-    son_durum = 0.0
+    son_durum = son_soru = 0.0
 
     while True:
         seri.ac(time.monotonic())
@@ -180,12 +211,16 @@ def main() -> None:
 
         if pico_var != (simdi - son_pico < PICO_ZAMAN_ASIMI):
             pico_var = not pico_var
-            print("Pico bağlandı" if pico_var else "Pico'dan cevap kesildi", flush=True)
+            print(f"Pico bağlandı ({seri.tur()})" if pico_var else "Pico'dan cevap kesildi", flush=True)
 
         if surus_acik and simdi - son_komut > PC_ZAMAN_ASIMI:
             surus_acik = False
             seri.yaz(paketle(f"S,0,0,{led}"))   # ışık açıksa açık kalsın
             print("PC'den komut kesildi, dur gönderildi", flush=True)
+
+        if simdi - son_soru >= SORU_ARALIGI:
+            son_soru = simdi
+            seri.yaz(paketle("P"))
 
         if surus_acik and simdi - son_durum >= DURUM_ARALIGI:
             son_durum = simdi

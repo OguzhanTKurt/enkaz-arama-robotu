@@ -46,7 +46,7 @@ EOF
 servis_yaz robot-kamera "Enkaz robotu kamera yayını" "/usr/bin/bash \"$KLASOR/kamera_yayin.sh\""
 servis_yaz robot-kopru "Enkaz robotu komut köprüsü" "/usr/bin/python3 \"$KLASOR/kopru.py\""
 
-# Pico'nun bağlanacağı UART'ı aç, aynı hattı kullanan Linux seri konsolunu kapat
+# Pico USB yerine UART ile bağlanırsa diye UART'ı aç, aynı hattı kullanan Linux seri konsolunu kapat
 sudo raspi-config nonint do_serial_hw 0
 sudo raspi-config nonint do_serial_cons 1
 
@@ -55,4 +55,4 @@ sudo systemctl enable $SERVISLER
 sudo systemctl restart $SERVISLER
 sleep 3
 systemctl is-active $SERVISLER || true
-echo "Kuruldu. UART ayarı için bir kez yeniden başlatın: sudo reboot"
+echo "Kuruldu. Ayarların tamamı için bir kez yeniden başlatın: sudo reboot"

@@ -1,28 +1,40 @@
 """Motor sürücü ve failsafe (Raspberry Pi Pico, MicroPython).
 
-Pi'den UART ile gelen komutla motorları sürer. Aynı taraftaki iki motor sürücünün
+Pi'den gelen komutla motorları sürer. Aynı taraftaki iki motor sürücünün
 dibinde köprülüdür; her taraf tek bir PWM + yön üçlüsüyle sürülür. 500 ms geçerli komut gelmezse
 motorları frenler, ardından sürücüleri bekleme moduna alır. Kart üstündeki LED:
 yanık = komut geliyor, sönük = failsafe.
 
-UART0, 115200:  GP0 TX -> Pi pin 10,  GP1 RX <- Pi pin 8
-Gelen:   S,<sol>,<sag>,<led>*XX        Giden:  T,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>*XX
+İki bağlantı da her zaman dinlenir, cevap sorunun geldiği yerden verilir:
+  USB:            Pico'nun USB'si <-> Pi'nin USB portu
+  UART0, 115200:  GP0 TX -> Pi pin 10,  GP1 RX <- Pi pin 8
+Gelen:   S,<sol>,<sag>,<led>*XX   sürüş komutu
+         P*50                     durum sorusu (motorları çalışır tutmaz)
+Giden:  T,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>*XX
+Pico yalnız sorulunca yazar; okuyan yokken USB yazması döngüyü bekletebilir.
 (INA219 cevap vermiyorsa değeri -1 olur; sürüş bundan etkilenmez.)
 """
+import select
+import sys
 import time
 from machine import I2C, Pin, PWM, UART
+
+try:
+    from ayar import SAG_YON, SOL_YON
+except ImportError:
+    SOL_YON = SAG_YON = 1
 
 PWM_HZ = 20000
 DONGU_MS = 10
 RAMPA_ADIM = 5            # % / döngü: 0'dan 100'e 200 ms
 FAILSAFE_MS = 500
 BEKLEME_MS = 1000         # failsafe başladıktan sonra bu kadar frende kal
-TELEMETRI_MS = 100
+TELEMETRI_MS = 90         # köprü 100 ms'de bir sorar
 
 # (PWM, IN1, IN2, yön). Tek motor ters dönüyorsa o motorun iki teli değiştirilir;
-# bir taraftaki iki motor birden ters dönüyorsa o tarafın yönünü -1 yapmak yeter.
-SOL_TARAF = (2, 3, 4, 1)
-SAG_TARAF = (8, 9, 10, 1)
+# bir taraftaki iki motor birden ters dönüyorsa ayar.py'deki yön çevrilir.
+SOL_TARAF = (2, 3, 4, SOL_YON)
+SAG_TARAF = (8, 9, 10, SAG_YON)
 
 INA_SOL = 0x40
 INA_SAG = 0x41            # A0 köprülü
@@ -99,12 +111,56 @@ def saglama(veri):
     return t
 
 
+def paketle(govde):
+    return "%s*%02X\n" % (govde, saglama(govde.encode()))
+
+
+class UartHat:
+    def __init__(self):
+        self.uart = UART(0, baudrate=115200, tx=Pin(0), rx=Pin(1), rxbuf=512)
+        self.tampon = b""
+
+    def oku(self):
+        return self.uart.read() if self.uart.any() else b""
+
+    def yaz(self, metin):
+        self.uart.write(metin)
+
+
+class UsbHat:
+    def __init__(self):
+        self.giris = select.poll()
+        self.giris.register(sys.stdin, select.POLLIN)
+        self.tampon = b""
+
+    def oku(self):
+        veri = b""
+        while len(veri) < 128 and self.giris.poll(0):
+            veri += sys.stdin.buffer.read(1)
+        return veri
+
+    def yaz(self, metin):
+        sys.stdout.write(metin)
+
+
+def satirlar(hat):
+    """Hattan gelen tamamlanmış satırlar; yarım kalan satır sonraki tura kalır."""
+    veri = hat.oku()
+    if not veri:
+        return ()
+    parcalar = (hat.tampon + veri).split(b"\n")
+    hat.tampon = parcalar.pop()[-64:]
+    return parcalar
+
+
 def komut_coz(satir):
-    """(sol, sag, led) döner; bozuk satırda None."""
+    """Sürüş komutunda (sol, sag, led), durum sorusunda (), bozuk satırda None."""
     try:
         govde, toplam = satir.strip().split(b"*")
         if int(toplam, 16) != saglama(govde):
             return None
+        if govde == b"P":
+            return ()
         tur, sol, sag, led = govde.decode().split(",")
         if tur != "S":
             return None
@@ -121,7 +177,8 @@ def yaklas(simdiki, hedef):
 
 
 def calis():
-    uart = UART(0, baudrate=115200, tx=Pin(0), rx=Pin(1), rxbuf=512)
+    hatlar = (UsbHat(), UartHat())
+    soran = None                           # son geçerli satırın geldiği hat
     sol_taraf = Taraf(*SOL_TARAF)
     sag_taraf = Taraf(*SAG_TARAF)
     # timeout: arızalı I2C hattı sürüş döngüsünü en fazla birkaç ms bekletsin
@@ -133,16 +190,16 @@ def calis():
     hedef_sol = hedef_sag = sol = sag = 0
     failsafe = True                        # ilk komut gelene kadar sürücüler kapalı
     son_komut = son_telemetri = time.ticks_ms()
-    tampon = b""
 
     while True:
         basla = time.ticks_ms()
 
-        if uart.any():
-            parcalar = (tampon + uart.read()).split(b"\n")
-            tampon = parcalar.pop()[-64:]
-            for satir in parcalar:
+        for hat in hatlar:
+            for satir in satirlar(hat):
                 komut = komut_coz(satir)
+                if komut is None:
+                    continue
+                soran = hat
                 if komut:
                     hedef_sol, hedef_sag, isik = komut
                     far.duty_u16(isik * 65535 // 100)
@@ -165,13 +222,14 @@ def calis():
             stby.value(1)
         kart_led.value(0 if failsafe else 1)
 
-        if time.ticks_diff(basla, son_telemetri) >= TELEMETRI_MS:
+        if soran and time.ticks_diff(basla, son_telemetri) >= TELEMETRI_MS:
             son_telemetri = basla
             ina_sol.oku()
             ina_sag.oku()
             govde = "T,%d,%d,%d,%d,%d,%d" % (
                 failsafe, sol, sag, max(ina_sol.mv, ina_sag.mv), ina_sol.ma, ina_sag.ma)
-            uart.write("%s*%02X\n" % (govde, saglama(govde.encode())))
+            soran.yaz(paketle(govde))
+            soran = None
 
         kalan = DONGU_MS - time.ticks_diff(time.ticks_ms(), basla)
         if kalan > 0:
