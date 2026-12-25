@@ -9,6 +9,7 @@
     python robot.py test3    INA219'lar, batarya gerilimi ve ADXL345
     python robot.py test4    LED ve motorlar (tekerlekler havada)
     python robot.py test5    Pi ile Pico konuşuyor mu
+    python robot.py teshis   Dururken görünen akımı araştırır (Pico Pi'ye takılı kalır)
     python robot.py sur      Kamera görüntüsü ve sürüş penceresi
 """
 import argparse
@@ -161,6 +162,16 @@ def test4(pi: str) -> None:
         mpremote(port, "soft-reset")
 
 
+def teshis(pi: str) -> None:
+    """Pi üzerinden Pico'da akım teşhisini çalıştırır; motorları döndürmez."""
+    pi_bekle(pi)
+    if calistir("scp", KLASOR / "pi" / "pico_calistir.py",
+                KLASOR / "pico" / "testler" / "teshis_akim.py", f"pi@{pi}:pi/"):
+        dur("Dosyalar Pi'ye kopyalanamadı.")
+    if calistir("ssh", "-t", f"pi@{pi}", "cd ~/pi && python3 pico_calistir.py teshis_akim.py"):
+        dur("Teşhis tamamlanmadı.")
+
+
 def sur(pi: str) -> None:
     pi_bekle(pi)
     goruntu = goruntu_ac(pi)
@@ -169,8 +180,8 @@ def sur(pi: str) -> None:
 
 
 def main() -> None:
-    komutlar = {"kur": kur, "yukle": yukle, "cevir": cevir, "test1": test1, "test2": test2, "test3": test3,
-                "test4": test4, "test5": durum, "sur": sur}
+    komutlar = {"kur": kur, "yukle": yukle, "cevir": cevir, "test1": test1, "test2": test2,
+                "test3": test3, "test4": test4, "test5": durum, "teshis": teshis, "sur": sur}
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("komut", choices=komutlar)
