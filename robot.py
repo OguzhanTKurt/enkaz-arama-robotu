@@ -2,7 +2,7 @@
 """Robotun kurulum, test ve sürüş komutları tek yerden (operatör PC).
 
     python robot.py kur      Pi'ye yazılımı kurar, açılışta kendiliğinden başlatır
-    python robot.py yukle    Ana kodu Pico'ya yükler (Pico bilgisayarın USB'sinde)
+    python robot.py yukle    Ana kodu Pico'ya yükler (Pico bilgisayarda ya da Pi'de takılı)
     python robot.py cevir sol   Ters dönen tarafı çevirir (sol ya da sag), Pico'ya yükler
     python robot.py test1    Pi'nin durumu ve kamera görüntüsü
     python robot.py test2    Pico: LED, kısa devre araması, ana kodun yüklenmesi
@@ -43,8 +43,10 @@ def pi_bekle(pi: str) -> None:
             "Yeni açıldıysa 1 dakika bekleyip tekrar dene.")
 
 
-def pico_portu() -> str:
-    """Bilgisayara takılı Pico'nun COM portu (Raspberry Pi USB kimliği 2E8A)."""
+def pico_portu(zorunlu: bool = True):
+    """Bilgisayara takılı Pico'nun COM portu (Raspberry Pi USB kimliği 2E8A).
+
+    zorunlu değilse, Pico bilgisayarda yokken None döner (Pi'ye takılı olabilir)."""
     try:
         import mpremote  # noqa: F401
     except ImportError:
@@ -55,6 +57,8 @@ def pico_portu() -> str:
     for port in list_ports.comports():
         if port.vid == 0x2E8A:
             return port.device
+    if not zorunlu:
+        return None
     dur("Pico bulunamadı. USB kablosunun veri taşıdığından emin ol. Pico'da MicroPython "
         "yoksa önce onu kur: https://micropython.org/download/RPI_PICO/")
 
@@ -128,21 +132,60 @@ def test2(pi: str) -> None:
     ana_kod_yukle(port)
 
 
+def pi_uzerinden(pi: str, *komut) -> None:
+    """Pi'deki pico_calistir.py ile, Pi'ye takılı Pico'da işi yapar.
+
+    Pico'nun yönleri değiştiyse, iş sonra yarıda kalsa bile ayar.py'ye de yazar."""
+    pi_bekle(pi)
+    if calistir("scp", KLASOR / "pi" / "pico_calistir.py", KLASOR / "pico" / "main.py",
+                KLASOR / "pico" / "ayar.py", KLASOR / "pico" / "testler" / "teshis_akim.py",
+                f"pi@{pi}:pi/"):
+        dur("Dosyalar Pi'ye kopyalanamadı.")
+    surec = subprocess.Popen(["ssh", f"pi@{pi}", "cd ~/pi && python3 -u pico_calistir.py "
+                              + " ".join(komut)], stdout=subprocess.PIPE)
+    for satir in surec.stdout:
+        metin = satir.decode("utf-8", "replace").rstrip()
+        print(metin, flush=True)
+        yeni = re.match(r"Yeni yönler: sol (-?1), sağ (-?1)", metin)
+        if yeni:
+            ayar_degistir(int(yeni.group(1)), int(yeni.group(2)))
+    if surec.wait():
+        dur("İş tamamlanmadı, yukarıda yazana bak.")
+
+
 def yukle(pi: str) -> None:
-    ana_kod_yukle(pico_portu())
+    port = pico_portu(zorunlu=False)
+    if port:
+        ana_kod_yukle(port)
+    else:
+        print("Pico bilgisayarda değil, Pi üzerinden yükleniyor.")
+        pi_uzerinden(pi, "yukle")
 
 
-def cevir(taraf: str) -> None:
-    """ayar.py'de bir tarafın yönünü ters çevirir ve Pico'ya yükler."""
-    port = pico_portu()
+def ayar_degistir(sol: int, sag: int) -> None:
     dosya = KLASOR / "pico" / "ayar.py"
-    ad = f"{taraf.upper()}_YON"
     metin = dosya.read_text(encoding="utf-8")
-    yeni = -int(re.search(rf"^{ad} = (-?1)$", metin, re.M).group(1))
-    dosya.write_text(re.sub(rf"^{ad} = -?1$", f"{ad} = {yeni}", metin, flags=re.M),
-                     encoding="utf-8")
+    for ad, deger in (("SOL_YON", sol), ("SAG_YON", sag)):
+        metin = re.sub(rf"^{ad} = -?1$", f"{ad} = {deger}", metin, flags=re.M)
+    dosya.write_text(metin, encoding="utf-8")
+
+
+def cevir(pi: str, taraf: str) -> None:
+    """Bir tarafın yönünü Pico'da ve bilgisayardaki ayar.py'de ters çevirir."""
+    port = pico_portu(zorunlu=False)
+    if not port:
+        print("Pico bilgisayarda değil, Pi üzerinden çevriliyor.")
+        pi_uzerinden(pi, "cevir", taraf)
+        print(f"{taraf} tarafın yönü çevrildi. Şimdi: python robot.py sur")
+        return
+    metin = (KLASOR / "pico" / "ayar.py").read_text(encoding="utf-8")
+    yon = {ad: int(re.search(rf"^{ad}_YON = (-?1)$", metin, re.M).group(1))
+           for ad in ("SOL", "SAG")}
+    print(f"Şimdiki yönler: sol {yon['SOL']}, sağ {yon['SAG']}")
+    yon[taraf.upper()] *= -1
+    ayar_degistir(yon["SOL"], yon["SAG"])
     ana_kod_yukle(port)
-    print(f"{taraf} tarafın yönü çevrildi. Şimdi: python robot.py test4")
+    print(f"Yeni yönler: sol {yon['SOL']}, sağ {yon['SAG']}. Şimdi: python robot.py test4")
 
 
 def test3(pi: str) -> None:
@@ -164,12 +207,7 @@ def test4(pi: str) -> None:
 
 def teshis(pi: str) -> None:
     """Pi üzerinden Pico'da akım teşhisini çalıştırır; motorları döndürmez."""
-    pi_bekle(pi)
-    if calistir("scp", KLASOR / "pi" / "pico_calistir.py",
-                KLASOR / "pico" / "testler" / "teshis_akim.py", f"pi@{pi}:pi/"):
-        dur("Dosyalar Pi'ye kopyalanamadı.")
-    if calistir("ssh", "-t", f"pi@{pi}", "cd ~/pi && python3 pico_calistir.py teshis_akim.py"):
-        dur("Teşhis tamamlanmadı.")
+    pi_uzerinden(pi, "calistir", "teshis_akim.py")
 
 
 def sur(pi: str) -> None:
@@ -194,7 +232,10 @@ def main() -> None:
         import ctypes
         ctypes.windll.kernel32.SetConsoleOutputCP(65001)
     try:
-        komutlar[a.komut](a.taraf if a.komut == "cevir" else a.pi)
+        if a.taraf:
+            cevir(a.pi, a.taraf)
+        else:
+            komutlar[a.komut](a.pi)
     except KeyboardInterrupt:
         pass
 
