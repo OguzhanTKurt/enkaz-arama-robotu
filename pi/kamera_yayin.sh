@@ -32,7 +32,7 @@ while true; do
   echo "Bekleniyor: tcp://0.0.0.0:${PORT}  (${GENISLIK}x${YUKSEKLIK} @ ${FPS} fps, ${BITRATE} bit/s)"
   rpicam-vid -t 0 -n \
     --width "$GENISLIK" --height "$YUKSEKLIK" --framerate "$FPS" \
-    --codec h264 --bitrate "$BITRATE" --intra "$INTRA" --inline --flush \
+    --codec h264 --bitrate "$BITRATE" --intra "$INTRA" --inline --flush --rotation 180 \
     -l -o "tcp://0.0.0.0:${PORT}" &
   yayin=$!
   onceki=$(kablo)
