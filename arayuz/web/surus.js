@@ -1,0 +1,330 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const KADEMELER = [20, 40, 60, 80, 100];
+const YONLER = { KeyW: "ileri", ArrowUp: "ileri", KeyS: "geri", ArrowDown: "geri",
+  KeyA: "sol", ArrowLeft: "sol", KeyD: "sag", ArrowRight: "sag" };
+const GONDERME_MS = 50;
+
+const ayar = Object.assign(
+  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
+    dinleSes: 100, hopSes: 80, hopVar: false },
+  JSON.parse(localStorage.getItem("ayar") || "{}"));
+const ayarYaz = () => localStorage.setItem("ayar", JSON.stringify(ayar));
+
+const basili = new Set();
+let hiz = ayar.hiz, isikAcik = false, ws = null, durum = null, kopruVar = false, devredildi = false;
+let surusMs = 0;
+
+// --- Sürüş -----------------------------------------------------------------
+
+// Basılı tuşlardan [sol, sağ] tekerlek yüzdesi
+function tekerlek() {
+  const y = new Set([...basili].map((k) => YONLER[k]));
+  const ileri = y.has("ileri") - y.has("geri"), donus = y.has("sag") - y.has("sol");
+  if (ileri && donus) {                       // giderken dönüş: iç taraf yavaşlar
+    const dis = ileri * hiz, ic = Math.trunc(ileri * hiz * ayar.donus / 100);
+    return donus > 0 ? [dis, ic] : [ic, dis];
+  }
+  if (donus) return [donus * hiz, -donus * hiz];
+  return [ileri * hiz, ileri * hiz];
+}
+
+function gonder() {
+  if (ws?.readyState !== WebSocket.OPEN) return;
+  const [sol, sag] = tekerlek();
+  ws.send(JSON.stringify({ t: "s", sol, sag, led: isikAcik ? ayar.parlaklik : 0 }));
+}
+
+function dur() {
+  basili.clear();
+  tuslariCiz();
+  gonder();
+}
+
+function tuslariCiz() {
+  const y = new Set([...basili].map((k) => YONLER[k]));
+  document.querySelectorAll("[data-yon]").forEach((e) => e.classList.toggle("basili", y.has(e.dataset.yon)));
+}
+
+const pencereAcik = () => $("dAyar").open || $("dKilavuz").open;
+
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === "Space" && !pencereAcik()) {
+    e.preventDefault();
+    $("tDur").classList.add("basili");
+    return dur();
+  }
+  if (pencereAcik()) return;
+  if (e.code in YONLER) {
+    e.preventDefault();
+    // Basılı tutma tekrarı sayılmaz: Boşluk'tan ya da pencere değişiminden sonra
+    // robot ancak tuşa yeniden basılınca yürür
+    if (!e.repeat && document.hasFocus()) { basili.add(e.code); tuslariCiz(); gonder(); }
+    return;
+  }
+  if (e.repeat) return;
+  if (e.code === "KeyT") return konus(true);
+  if (e.code === "KeyK") return korna(true);
+  const kademe = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+  if (kademe) return hizSec(KADEMELER[kademe[1] - 1]);
+  ({ KeyL: isikDegistir, KeyP: foto, KeyR: video, KeyF: tamEkran,
+     KeyO: ayarAc, KeyH: kilavuzAc, KeyM: dinleDegistir })[e.code]?.();
+});
+addEventListener("keyup", (e) => {
+  if (e.code === "Space") { $("tDur").classList.remove("basili"); if (!pencereAcik()) e.preventDefault(); }
+  if (e.code === "KeyT") konus(false);
+  if (e.code === "KeyK") korna(false);
+  if (basili.delete(e.code)) { tuslariCiz(); gonder(); }
+});
+addEventListener("blur", () => { dur(); konus(false); korna(false); $("tDur").classList.remove("basili"); });
+document.addEventListener("visibilitychange", dur);
+addEventListener("contextmenu", (e) => e.preventDefault());
+// Fareyle tıklanan düğme odağı tutmasın, yoksa klavye ona gider
+addEventListener("click", (e) => { if (!pencereAcik()) e.target.closest("button, input")?.blur(); });
+
+function hizSec(v) {
+  hiz = v;
+  $("hizYazi").textContent = "%" + v;
+  [...$("kademe").children].forEach((b) => b.classList.toggle("secili", +b.textContent === v));
+}
+KADEMELER.forEach((v) => {
+  const b = document.createElement("button");
+  b.textContent = v;
+  b.addEventListener("click", () => hizSec(v));
+  $("kademe").append(b);
+});
+
+function isikCiz() {
+  $("isikYazi").textContent = isikAcik ? "%" + ayar.parlaklik : "kapalı";
+  $("bIsik").classList.toggle("acik", isikAcik);
+  $("isik").value = ayar.parlaklik;
+}
+function isikDegistir() { isikAcik = !isikAcik; isikCiz(); }
+$("isik").addEventListener("input", (e) => { ayar.parlaklik = +e.target.value; ayarYaz(); isikCiz(); });
+$("bIsik").addEventListener("click", isikDegistir);
+
+// --- Bağlantı ve göstergeler -------------------------------------------------
+
+function baglan() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => {
+    if (ayar.pi) ws.send(JSON.stringify({ t: "pi", pi: ayar.pi }));
+    dinleGonder();
+  };
+  ws.onmessage = ({ data }) => {
+    if (data instanceof ArrayBuffer) return new Uint8Array(data, 0, 1)[0] === 2 ? sesGeldi(data) : kare(data);
+    const m = JSON.parse(data);
+    if (m.t === "durum") { kopruVar = m.kopru; durum = m.d || null; goster(); }
+    else if (m.t === "kodek") kodekKur(m.k);
+    else if (m.t === "ses") sesDurumu(m);
+    else if (m.t === "devredildi") devredildi = true;
+    else if (m.t === "ffplay") { ayriPencere = m.acik; if (m.hata) bildir(m.hata); }
+  };
+  ws.onclose = () => {
+    kopruVar = false; durum = null; goster(); sesDurumu({ servis: false });
+    if (!devredildi) setTimeout(baglan, 500);
+  };
+}
+
+const cip = (id, hal) => { $(id).className = "cip " + (hal === null ? "" : hal ? "iyi" : "kotu"); };
+const amper = (ma) => (ma < 0 ? "?" : (ma / 1000).toFixed(2) + " A");
+let volt = null;
+
+function motorCiz(id, v) {
+  $(id + "Y").textContent = v === null ? "-" : "%" + v;
+  const g = Math.abs(v || 0) / 2;
+  $(id).style.cssText = `width:${g}%;left:${v < 0 ? 50 - g : 50}%`;
+}
+
+function goster() {
+  const picoVar = kopruVar && durum[0] === 1;
+  cip("cKopru", kopruVar);
+  cip("cPico", kopruVar ? picoVar : null);
+  const [, failsafe, sol, sag, mv, maSol, maSag] = picoVar ? durum : [0, 0, null, null, -1, -1, -1];
+  motorCiz("mSol", sol);
+  motorCiz("mSag", sag);
+  $("akim").textContent = picoVar ? `${amper(maSol)}  /  ${amper(maSag)}` : "-";
+
+  if (mv < 0) volt = null;
+  else volt = volt === null ? mv / 1000 : volt * 0.8 + mv / 1000 * 0.2;
+  const dusuk = volt !== null && volt < ayar.volt;
+  $("volt").textContent = volt === null ? "-" : volt.toFixed(1) + " V";
+  // 3S: 12,6 V dolu, uyarı sınırı boş sayılır. Yük altında gerilim düştüğü için yaklaşıktır.
+  const oran = volt === null ? 0 : Math.max(0, Math.min(1, (volt - ayar.volt) / (12.6 - ayar.volt)));
+  $("bataryaDolu").style.width = Math.max(volt === null ? 0 : 4, oran * 100) + "%";
+  $("bataryaDolu").className = dusuk ? "kotu" : "";
+  $("bataryaNot").textContent = volt === null ? (picoVar ? "Ölçülemiyor" : "Ölçüm bekleniyor")
+    : dusuk ? "Düşük, sürmeyi bırak ve şarj et" : "Çubuk yaklaşıktır, sürerken biraz düşer";
+
+  const u = devredildi ? "Arayüz başka bir pencerede açıldı, bu pencereyi kapat"
+    : ws?.readyState !== WebSocket.OPEN ? "Program kapandı, yeniden aç"
+    : !kopruVar ? "Robotla bağlantı yok"
+    : !picoVar ? "Motor kartı cevap vermiyor"
+    : dusuk ? `Batarya düşük: ${volt.toFixed(1)} V`
+    : failsafe && basili.size ? "Motorlar güvenlik için durdu" : "";
+  $("uyari").hidden = !u;
+  $("uyari").textContent = u;
+}
+
+// --- Kamera ------------------------------------------------------------------
+
+const tuval = $("goruntu"), cizim = tuval.getContext("2d");
+let cozucu = null, kodek = null, sonKare = 0, bekleyen = null, kareSay = 0, ayriPencere = false, kameraHata = "";
+
+function kodekKur(k) {
+  kodek = k;
+  if (cozucu && cozucu.state !== "closed") cozucu.close();
+  cozucu = null;
+  if (!("VideoDecoder" in window)) { kameraHata = "Tarayıcı bu görüntüyü çözemiyor."; return; }
+  cozucu = new VideoDecoder({
+    output: (f) => {
+      if (!bekleyen) requestAnimationFrame(ciz);
+      bekleyen?.close();                       // yalnız en yeni kare çizilir
+      bekleyen = f;
+      kareSay++; sonKare = performance.now(); kameraHata = "";
+    },
+    error: (h) => { kameraHata = h.message; cozucu = null; },
+  });
+  try {
+    // Donanım çözücüleri birkaç kare bekletebiliyor; 720p için yazılım yeterli ve gecikmesiz
+    cozucu.configure({ codec: k, optimizeForLatency: true, hardwareAcceleration: "prefer-software" });
+  } catch (h) { kameraHata = h.message; cozucu = null; }
+}
+
+function kare(veri) {
+  const anahtar = new Uint8Array(veri, 0, 1)[0] === 1;
+  if (!cozucu && kodek && anahtar) kodekKur(kodek);     // hatadan sonra yeniden kur
+  if (!cozucu || cozucu.state !== "configured") return;
+  if (cozucu.decodeQueueSize > 8) { cozucu.reset(); kodekKur(kodek); }   // birikmeyi at
+  try {
+    cozucu.decode(new EncodedVideoChunk({ type: anahtar ? "key" : "delta",
+      timestamp: Math.round(performance.now() * 1000), data: new Uint8Array(veri, 1) }));
+  } catch { /* anahtar kare bekleniyor */ }
+}
+
+function ciz() {
+  const f = bekleyen;
+  bekleyen = null;
+  if (!f) return;
+  if (tuval.width !== f.displayWidth || tuval.height !== f.displayHeight) {
+    tuval.width = f.displayWidth; tuval.height = f.displayHeight;
+  }
+  cizim.drawImage(f, 0, 0);
+  f.close();
+}
+
+let sonSaniye = performance.now();
+setInterval(() => {
+  const simdi = performance.now(), canli = simdi - sonKare < 1500 && sonKare > 0;
+  $("fps").textContent = canli ? Math.round(kareSay * 1000 / (simdi - sonSaniye)) + " kare/sn" : "-";
+  kareSay = 0; sonSaniye = simdi;
+  cip("cKamera", canli || (ayriPencere ? null : false));
+  $("bosGoruntu").hidden = canli;
+  $("bosBaslik").textContent = ayriPencere ? "Görüntü ayrı pencerede" : sonKare ? "Görüntü kesildi" : "Kamera bekleniyor";
+  $("bosMetin").textContent = ayriPencere ? "O pencereyi kapatınca görüntü buraya döner. Sürmek için bu pencereye tıkla."
+    : kameraHata ? `Görüntü çözülemedi: ${kameraHata} Ayarlar'dan ayrı pencerede açabilirsin.`
+    : "Robot açık ve Cat6 takılıysa görüntü kendiliğinden gelir.";
+  $("odak").textContent = document.hasFocus() ? "" : "Sürmek için bu pencereye tıkla";
+}, 1000);
+
+// --- Kayıt -------------------------------------------------------------------
+
+let bildirimSuresi, kaydedici = null, kayitBasi = 0;
+function bildir(metin) {
+  $("bildirim").textContent = metin;
+  $("bildirim").hidden = false;
+  clearTimeout(bildirimSuresi);
+  bildirimSuresi = setTimeout(() => { $("bildirim").hidden = true; }, 5000);
+}
+async function kaydet(tur, blob) {
+  try {
+    const c = await fetch("/kaydet?tur=" + tur, { method: "POST", body: blob });
+    const metin = await c.text();
+    bildir(c.ok ? "Kaydedildi: " + metin : "Kaydedilemedi: " + metin);
+  } catch { bildir("Kaydedilemedi."); }
+}
+
+// Kayıtlar ekranda görünen yönde olsun diye 180° ayarı burada da uygulanır
+const kopya = document.createElement("canvas");
+function kopyala() {
+  kopya.width = tuval.width; kopya.height = tuval.height;
+  const c = kopya.getContext("2d");
+  if (ayar.cevir) { c.translate(kopya.width, kopya.height); c.rotate(Math.PI); }
+  c.drawImage(tuval, 0, 0);
+}
+function foto() {
+  if (!sonKare) return bildir("Henüz görüntü yok.");
+  kopyala();
+  kopya.toBlob((b) => kaydet("foto", b), "image/jpeg", 0.92);
+}
+function video() {
+  if (kaydedici) return kaydedici.stop();
+  if (!sonKare) return bildir("Henüz görüntü yok.");
+  kopyala();
+  const parca = [], sayac = setInterval(kopyala, 40);
+  const yayin = kopya.captureStream(25);
+  sesIzi()?.forEach((iz) => yayin.addTrack(iz));
+  kaydedici = new MediaRecorder(yayin, { mimeType: "video/webm", videoBitsPerSecond: 5e6 });
+  kaydedici.ondataavailable = (e) => parca.push(e.data);
+  kaydedici.onstop = () => {
+    clearInterval(sayac);
+    kaydedici = null;
+    $("bVideo").classList.remove("acik");
+    $("kayitIsareti").hidden = true;
+    kaydet("video", new Blob(parca, { type: "video/webm" }));
+  };
+  kaydedici.start(1000);
+  kayitBasi = performance.now();
+  $("bVideo").classList.add("acik");
+  $("kayitIsareti").hidden = false;
+}
+$("bFoto").addEventListener("click", foto);
+$("bVideo").addEventListener("click", video);
+addEventListener("beforeunload", (e) => { if (kaydedici) e.preventDefault(); });
+
+// --- Pencereler ----------------------------------------------------------------
+
+function tamEkran() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+function kilavuzAc() { dur(); konus(false); korna(false); $("dKilavuz").showModal(); }
+function ayarAc() {
+  dur(); konus(false); korna(false);
+  $("aPi").value = ayar.pi || "192.168.50.2";
+  $("aHiz").value = ayar.hiz; $("aDonus").value = ayar.donus; $("aVolt").value = ayar.volt;
+  $("aCevir").checked = ayar.cevir; $("aCizgi").checked = ayar.cizgi;
+  $("dAyar").returnValue = "";
+  $("dAyar").showModal();
+}
+function ayarUygula() {
+  document.body.classList.toggle("cevir", ayar.cevir);
+  $("kilavuzCizgi").toggleAttribute("hidden", !ayar.cizgi);
+}
+$("dAyar").addEventListener("close", () => {
+  if ($("dAyar").returnValue !== "kaydet") return;
+  Object.assign(ayar, { pi: $("aPi").value.trim(), hiz: +$("aHiz").value, donus: +$("aDonus").value,
+    volt: +$("aVolt").value || 9.9, cevir: $("aCevir").checked, cizgi: $("aCizgi").checked });
+  ayarYaz(); ayarUygula();
+  ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: "pi", pi: ayar.pi }));
+  bildir("Ayarlar kaydedildi.");
+});
+$("bFfplay").addEventListener("click", () => {
+  ws.send(JSON.stringify({ t: "ffplay", acik: true }));
+  ayriPencere = true;
+  $("dAyar").close();
+});
+$("bTam").addEventListener("click", tamEkran);
+$("bAyar").addEventListener("click", ayarAc);
+$("bKilavuz").addEventListener("click", kilavuzAc);
+
+const saat = (ms) => new Date(ms).toISOString().slice(14, 19);
+setInterval(() => {
+  gonder();
+  if (kopruVar && basili.size) surusMs += GONDERME_MS;
+  $("sure").textContent = saat(surusMs);
+  if (kaydedici) $("kayitSure").textContent = saat(performance.now() - kayitBasi);
+}, GONDERME_MS);
+
+hizSec(hiz); isikCiz(); ayarUygula(); goster();
+// ses.js yüklendikten sonra bağlan
+addEventListener("DOMContentLoaded", baglan);

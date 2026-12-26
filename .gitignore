@@ -6,3 +6,4 @@ venv/
 olcumler/*.csv
 .DS_Store
 Thumbs.db
+*.exe
