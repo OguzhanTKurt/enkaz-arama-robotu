@@ -9,7 +9,7 @@
 ![Dil](https://img.shields.io/badge/Dil-Python%20%7C%20MicroPython-3776ab)
 ![Durum](https://img.shields.io/badge/Durum-Geli%C5%9Ftiriliyor-orange)
 
-Kastamonu Üniversitesi · Bilgisayar Mühendisliği · Bitirme Projesi
+Kocaeli Sağlık ve Teknoloji Üniversitesi · Bilgisayar Mühendisliği · Bitirme Projesi
 
 </div>
 
