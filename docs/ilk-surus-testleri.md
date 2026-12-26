@@ -12,9 +12,11 @@ Komutlar operatör PC'de, bu klasörün içinde çalışır. Bir test geçmeden 
 | 6 | Aynı, önce tekerlekler havada | `python robot.py sur` | W ile 4 tekerlek ileri; Cat6 çekilince motorlar yarım saniyede durur; L ışığı açar |
 
 - **Acil durdurma:** XT60'ı çek.
-- **Bir tarafın iki tekerleği de ters dönüyorsa:** Pico PC'ye takılıyken `python robot.py cevir sol` (ya da `sag`),
-  sonra test 4 tekrarlanır. Yalnız bir tekerlek tersse o motorun iki teli değiştirilir.
-- **Ana kod değişince:** Pico PC'ye takılıyken `python robot.py yukle`. Pi tarafı değişince `python robot.py kur`.
+- **Bir tarafın iki tekerleği de ters dönüyorsa:** `python robot.py cevir sol` (ya da `sag`), sonra yönlere yeniden bakılır. Yalnız bir tekerlek tersse o motorun iki teli değiştirilir.
+- **Ana kod değişince:** `python robot.py yukle`. Pi tarafı değişince `python robot.py kur`.
+- `cevir` ve `yukle`, Pico PC'ye takılı değilse Pi üzerinden çalışır; Pico'yu sökmek gerekmez.
+- **Dururken akım görünüyorsa:** `python robot.py teshis` motorları döndürmeden nedenini araştırır.
+- **Sürüş arayüzü:** test 6 yerine `arayuz/` klasöründeki Windows programıyla da sürülebilir.
 - **Pi–Pico bağlantısı USB'dir**, Pico gücünü de oradan alır. İleride UART'a dönülürse kod değişmez: dört tel
   (5 V, GND, Pi pin 8 → GP1, Pi pin 10 ← GP0) bağlanır, USB çıkarılır; köprü kendisi UART'a geçer.
   İki bağlantı aynı anda takılmaz.
