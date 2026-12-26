@@ -34,7 +34,7 @@ sequenceDiagram
     Pico-->>Pi: Telemetri (akım, gerilim, eğim)
     Pi-->>PC: Telemetri
     Pi-->>PC: Görüntü (H.264 / RTP)
-    Pi-->>PC: Ses (mikrofon)
+    Pi-->>PC: Ses (mikrofon, 16 kHz PCM, TCP 5001)
     PC->>Pi: Ses (operatör → hoparlör)
     Note over Pico: 500 ms komut gelmezse<br/>motorlar durur
 ```

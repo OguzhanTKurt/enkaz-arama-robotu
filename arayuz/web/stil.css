@@ -55,8 +55,11 @@ input[type=range] { width: 100%; accent-color: var(--vurgu); margin: 10px 0 0; }
 .akim output { flex: 1; text-align: right; }
 em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--vurgu); }
 .akim em { width: 100%; text-align: right; }
-.ses h2 em { color: var(--soluk); }
-.ses label { display: block; opacity: .6; }
+.iyiYazi { color: var(--iyi); }
+aside label.not { display: block; margin: 8px 0; }
+aside label.not input[type=range] { margin-top: 4px; }
+.secim input { width: 15px; height: 15px; vertical-align: -3px; }
+.cubuk.ince { height: 5px; margin-top: 6px; }
 #sahne { position: relative; background: #000; border-radius: 10px; overflow: hidden; }
 #goruntu { width: 100%; height: 100%; object-fit: contain; display: block; }
 .cevir #goruntu { transform: rotate(180deg); }

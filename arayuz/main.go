@@ -6,6 +6,7 @@
 //	komut   ekran -WebSocket-> burası -UDP 5006-> Pi köprüsü (20 Hz)
 //	durum   Pi köprüsü -UDP-> burası -WebSocket-> ekran
 //	kamera  Pi -TCP 5000, H.264-> burası -WebSocket-> ekran (WebCodecs çözer)
+//	ses     Pi <-TCP 5001, ham PCM-> burası <-WebSocket-> ekran
 //
 // Ekran 200 ms susarsa (donma, simge durumuna küçültme) robota "dur" gider.
 //
@@ -69,6 +70,9 @@ type ekran struct {
 	led      int
 	sonKomut time.Time
 	ffplay   bool // görüntü ayrı pencerede, içerideki yayın kapalı
+	dinle    bool // robotun mikrofonu dinleniyor
+
+	sesKuyruk chan []byte // robotun hoparlörüne ve ses servisine gidecek paketler
 }
 
 func (e *ekran) kapat() {
@@ -126,7 +130,8 @@ func (s *sunucu) wsAc(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	e := &ekran{ws: ws, kuyruk: make(chan mesaj, 60), bitti: make(chan struct{}), pi: s.varsayilan}
+	e := &ekran{ws: ws, kuyruk: make(chan mesaj, 60), bitti: make(chan struct{}),
+		sesKuyruk: make(chan []byte, 25), pi: s.varsayilan}
 	s.mu.Lock()
 	eski := s.aktif
 	s.aktif = e
@@ -139,6 +144,7 @@ func (s *sunucu) wsAc(w http.ResponseWriter, r *http.Request) {
 	go e.yazici()
 	go e.surus()
 	go e.kamera()
+	go e.ses()
 	e.oku()
 	e.kapat()
 	s.mu.Lock()
@@ -166,9 +172,15 @@ func (e *ekran) yazici() {
 
 func (e *ekran) oku() {
 	for {
-		_, veri, err := e.ws.ReadMessage()
+		tur, veri, err := e.ws.ReadMessage()
 		if err != nil {
 			return
+		}
+		if tur == websocket.BinaryMessage { // robotun hoparlöründe çalınacak ses
+			if len(veri) <= 8192 {
+				e.sesYolla(sesPaketi('H', veri))
+			}
+			continue
 		}
 		var k struct {
 			T             string
@@ -188,6 +200,9 @@ func (e *ekran) oku() {
 			if net.ParseIP(k.Pi) != nil {
 				e.pi = k.Pi
 			}
+		case "dinle":
+			e.dinle = k.Acik
+			e.sesYolla(dinlePaketi(k.Acik))
 		case "ffplay":
 			e.ffplay = k.Acik
 			if k.Acik {

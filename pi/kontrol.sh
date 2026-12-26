@@ -2,7 +2,7 @@
 # Pi tarafının tek ekranlık durum özeti. Hiçbir ayarı değiştirmez.
 satir() { printf '%-14s %s\n' "$1:" "$2"; }
 
-for s in kamera kopru; do
+for s in kamera kopru ses; do
   if systemctl is-active --quiet "robot-$s"; then
     satir "robot-$s" "çalışıyor"
   else
@@ -20,6 +20,12 @@ if grep -qs '^2e8a$' /sys/class/tty/ttyACM*/device/../idVendor; then
   satir "Pico USB" "takılı"
 else
   satir "Pico USB" "takılı değil"
+fi
+
+if grep -qs 'USB-Audio' /proc/asound/cards; then
+  satir "Ses kartı" "takılı"
+else
+  satir "Ses kartı" "takılı değil"
 fi
 
 pico=$(journalctl -b -u robot-kopru -o cat 2>/dev/null | grep '^Pico' | tail -n 1)

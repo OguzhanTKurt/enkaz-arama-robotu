@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Kamera yayını ve komut köprüsünü Pi her açıldığında kendiliğinden başlatır.
+# Kamera yayını, komut köprüsü ve ses servisini Pi her açıldığında kendiliğinden başlatır.
 # Bir kez çalıştırılır; klasör taşınırsa ya da güncellenirse tekrar çalıştırılabilir.
 #
 #   bash kur.sh          kur ve başlat
+#   bash kur.sh ses      yalnız ses servisini kur (sürüş ve kamera durmaz)
 #   bash kur.sh kaldir   otomatik başlatmayı kaldır
 #
-# Durum:   systemctl status robot-kamera robot-kopru
+# Durum:   systemctl status robot-kamera robot-kopru robot-ses
 # Kayıt:   journalctl -u robot-kopru -f
 set -euo pipefail
 
 KLASOR="$(cd "$(dirname "$0")" && pwd)"
 KULLANICI="$(id -un)"
-SERVISLER="robot-kamera.service robot-kopru.service"
+SERVISLER="robot-kamera.service robot-kopru.service robot-ses.service"
 
 if [ "$KULLANICI" = root ]; then
   echo "sudo olmadan çalıştırın: bash kur.sh" >&2
@@ -20,7 +21,8 @@ fi
 
 if [ "${1:-}" = kaldir ]; then
   sudo systemctl disable --now $SERVISLER
-  sudo rm -f /etc/systemd/system/robot-kamera.service /etc/systemd/system/robot-kopru.service
+  sudo rm -f /etc/systemd/system/robot-kamera.service /etc/systemd/system/robot-kopru.service \
+    /etc/systemd/system/robot-ses.service
   sudo systemctl daemon-reload
   echo "Otomatik başlatma kaldırıldı."
   exit 0
@@ -43,6 +45,14 @@ WantedBy=multi-user.target
 EOF
 }
 
+servis_yaz robot-ses "Enkaz robotu ses servisi" "/usr/bin/python3 \"$KLASOR/ses.py\""
+if [ "${1:-}" = ses ]; then
+  sudo systemctl daemon-reload
+  sudo systemctl enable --quiet robot-ses.service
+  sudo systemctl restart robot-ses.service
+  echo "Ses servisi kuruldu."
+  exit 0
+fi
 servis_yaz robot-kamera "Enkaz robotu kamera yayını" "/usr/bin/bash \"$KLASOR/kamera_yayin.sh\""
 servis_yaz robot-kopru "Enkaz robotu komut köprüsü" "/usr/bin/python3 \"$KLASOR/kopru.py\""
 

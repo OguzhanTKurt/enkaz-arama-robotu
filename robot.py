@@ -10,6 +10,7 @@
     python robot.py test4    LED ve motorlar (tekerlekler havada)
     python robot.py test5    Pi ile Pico konuşuyor mu
     python robot.py teshis   Dururken görünen akımı araştırır (Pico Pi'ye takılı kalır)
+    python robot.py ses      Ses servisini kurar, ses kartını ve mikrofonu dener
     python robot.py sur      Kamera görüntüsü ve sürüş penceresi
 """
 import argparse
@@ -210,6 +211,16 @@ def teshis(pi: str) -> None:
     pi_uzerinden(pi, "calistir", "teshis_akim.py")
 
 
+def ses(pi: str) -> None:
+    """Yalnız ses servisini kurar ya da günceller, sonra kartı ve mikrofonu dener."""
+    pi_bekle(pi)
+    if calistir("scp", KLASOR / "pi" / "ses.py", KLASOR / "pi" / "kur.sh",
+                KLASOR / "pi" / "kontrol.sh", f"pi@{pi}:pi/"):
+        dur("Dosyalar Pi'ye kopyalanamadı.")
+    if calistir("ssh", "-t", f"pi@{pi}", "bash ~/pi/kur.sh ses && python3 ~/pi/ses.py --test"):
+        dur("Ses testi geçmedi, yukarıdaki SONUÇ satırına bak.")
+
+
 def sur(pi: str) -> None:
     pi_bekle(pi)
     goruntu = goruntu_ac(pi)
@@ -219,7 +230,8 @@ def sur(pi: str) -> None:
 
 def main() -> None:
     komutlar = {"kur": kur, "yukle": yukle, "cevir": cevir, "test1": test1, "test2": test2,
-                "test3": test3, "test4": test4, "test5": durum, "teshis": teshis, "sur": sur}
+                "test3": test3, "test4": test4, "test5": durum, "teshis": teshis,
+                "ses": ses, "sur": sur}
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("komut", choices=komutlar)

@@ -46,6 +46,11 @@
       </div>
       <input type="range" id="isik" min="5" max="100" step="5" aria-label="Işık parlaklığı">
     </section>
+    <section>
+      <h2>Kayıt</h2>
+      <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
+      <button id="bVideo" class="genis">Video kaydı <kbd>R</kbd></button>
+    </section>
   </aside>
 
   <div id="sahne">
@@ -72,17 +77,15 @@
       <div class="akim"><span>Akım</span><output id="akim">-</output><em id="akimEtiket">doğrulanmadı</em></div>
     </section>
     <section>
-      <h2>Kayıt</h2>
-      <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
-      <button id="bVideo" class="genis">Video kaydı <kbd>R</kbd></button>
-    </section>
-    <section class="ses" aria-disabled="true">
-      <h2>Ses <em>bağlı değil</em></h2>
-      <button class="genis" disabled>Konuş (basılı tut) <kbd>T</kbd></button>
-      <button class="genis" disabled>Ortamı dinle <kbd>M</kbd></button>
-      <button class="genis" disabled>Korna <kbd>K</kbd></button>
-      <label class="not">Hoparlör sesi<input type="range" disabled value="60"></label>
-      <p class="not">Ses kartı, mikrofon ve hoparlör takılınca açılacak.</p>
+      <h2>Ses <em id="sesHal">bağlı değil</em></h2>
+      <button class="genis" id="bDinle" disabled>Ortamı dinle <kbd>M</kbd></button>
+      <div class="cubuk ince" id="sesCubuk"><div id="sesDolu"></div></div>
+      <label class="not">Dinleme sesi<input type="range" id="dinleSes" min="0" max="400" step="10"></label>
+      <button class="genis" id="bKonus" disabled>Konuş (basılı tut) <kbd>T</kbd></button>
+      <button class="genis" id="bKorna" disabled>Korna (basılı tut) <kbd>K</kbd></button>
+      <label class="not">Hoparlör sesi<input type="range" id="hopSes" min="0" max="100" step="5"></label>
+      <label class="not secim"><input type="checkbox" id="hopVar"> Robotta hoparlör takılı</label>
+      <p class="not" id="sesNot"></p>
     </section>
   </aside>
 </main>
@@ -132,6 +135,8 @@
         <tr><td><kbd>Boşluk</kbd></td><td>Dur. Yeniden gitmek için tuşu bırakıp tekrar bas</td></tr>
         <tr><td><kbd>1</kbd> - <kbd>5</kbd></td><td>Hız: %20, %40, %60, %80, %100</td></tr>
         <tr><td><kbd>L</kbd></td><td>Işığı aç, kapat</td></tr>
+        <tr><td><kbd>M</kbd></td><td>Robotun mikrofonunu dinle, kapat</td></tr>
+        <tr><td><kbd>T</kbd> <kbd>K</kbd></td><td>Basılı tut: konuş, korna çal. Robotta hoparlör takılı olmalı</td></tr>
         <tr><td><kbd>P</kbd> <kbd>R</kbd></td><td>Fotoğraf çek, video kaydını başlat ya da bitir</td></tr>
         <tr><td><kbd>F</kbd> <kbd>O</kbd> <kbd>H</kbd></td><td>Tam ekran, ayarlar, kılavuz</td></tr>
       </table>
@@ -142,17 +147,21 @@
         <tr><td>Robot kırmızı</td><td>Robot açık mı, Cat6 iki uçta takılı mı? Yeni açtıysan 1 dakika bekle</td></tr>
         <tr><td>Motor kartı kırmızı</td><td>Pico'nun USB kablosu Pi'ye takılı mı?</td></tr>
         <tr><td>Kamera kırmızı</td><td>Eski görüntü penceresi açıksa kapat. Kamera aynı anda tek pencereye görüntü verir</td></tr>
+        <tr><td>Ses "kart yok"</td><td>USB ses kartı Pi'ye takılı mı? Sürüş ve kamera sessiz de çalışır</td></tr>
+        <tr><td>Ses çok kısık</td><td>Dinleme sesi çubuğunu sağa çek, bilgisayarın sesini aç</td></tr>
+        <tr><td>Ötme, çınlama</td><td>Robot yanındayken kulaklık kullan, hoparlörün sesi mikrofona dönüyor</td></tr>
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>
       <h3>Akım neden "doğrulanmadı"?</h3>
       <p>Motorlar dururken 1 A'in üstünde akım görünüyor ve nedeni henüz bulunmadı. O sayıya güvenme.</p>
       <h3>Kayıtlar</h3>
-      <p>Fotoğraf ve videolar, Videolar klasöründeki "Enkaz Robotu" klasörüne kaydedilir.</p>
+      <p>Fotoğraf ve videolar, Videolar klasöründeki "Enkaz Robotu" klasörüne kaydedilir. Dinleme açıkken başlatılan videoya robotun sesi de girer.</p>
     </div>
     <div class="satir"><span class="bosluk"></span><button class="ana" autofocus>Kapat</button></div>
   </form>
 </dialog>
 <script src="surus.js"></script>
+<script src="ses.js"></script>
 </body>
 </html>

@@ -6,7 +6,8 @@ const YONLER = { KeyW: "ileri", ArrowUp: "ileri", KeyS: "geri", ArrowDown: "geri
 const GONDERME_MS = 50;
 
 const ayar = Object.assign(
-  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100 },
+  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
+    dinleSes: 100, hopSes: 80, hopVar: false },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 const ayarYaz = () => localStorage.setItem("ayar", JSON.stringify(ayar));
 
@@ -63,16 +64,20 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (e.repeat) return;
+  if (e.code === "KeyT") return konus(true);
+  if (e.code === "KeyK") return korna(true);
   const kademe = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (kademe) return hizSec(KADEMELER[kademe[1] - 1]);
   ({ KeyL: isikDegistir, KeyP: foto, KeyR: video, KeyF: tamEkran,
-     KeyO: ayarAc, KeyH: kilavuzAc })[e.code]?.();
+     KeyO: ayarAc, KeyH: kilavuzAc, KeyM: dinleDegistir })[e.code]?.();
 });
 addEventListener("keyup", (e) => {
   if (e.code === "Space") { $("tDur").classList.remove("basili"); if (!pencereAcik()) e.preventDefault(); }
+  if (e.code === "KeyT") konus(false);
+  if (e.code === "KeyK") korna(false);
   if (basili.delete(e.code)) { tuslariCiz(); gonder(); }
 });
-addEventListener("blur", () => { dur(); $("tDur").classList.remove("basili"); });
+addEventListener("blur", () => { dur(); konus(false); korna(false); $("tDur").classList.remove("basili"); });
 document.addEventListener("visibilitychange", dur);
 addEventListener("contextmenu", (e) => e.preventDefault());
 // Fareyle tıklanan düğme odağı tutmasın, yoksa klavye ona gider
@@ -104,17 +109,21 @@ $("bIsik").addEventListener("click", isikDegistir);
 function baglan() {
   ws = new WebSocket(`ws://${location.host}/ws`);
   ws.binaryType = "arraybuffer";
-  ws.onopen = () => { if (ayar.pi) ws.send(JSON.stringify({ t: "pi", pi: ayar.pi })); };
+  ws.onopen = () => {
+    if (ayar.pi) ws.send(JSON.stringify({ t: "pi", pi: ayar.pi }));
+    dinleGonder();
+  };
   ws.onmessage = ({ data }) => {
-    if (data instanceof ArrayBuffer) return kare(data);
+    if (data instanceof ArrayBuffer) return new Uint8Array(data, 0, 1)[0] === 2 ? sesGeldi(data) : kare(data);
     const m = JSON.parse(data);
     if (m.t === "durum") { kopruVar = m.kopru; durum = m.d || null; goster(); }
     else if (m.t === "kodek") kodekKur(m.k);
+    else if (m.t === "ses") sesDurumu(m);
     else if (m.t === "devredildi") devredildi = true;
     else if (m.t === "ffplay") { ayriPencere = m.acik; if (m.hata) bildir(m.hata); }
   };
   ws.onclose = () => {
-    kopruVar = false; durum = null; goster();
+    kopruVar = false; durum = null; goster(); sesDurumu({ servis: false });
     if (!devredildi) setTimeout(baglan, 500);
   };
 }
@@ -256,6 +265,7 @@ function video() {
   kopyala();
   const parca = [], sayac = setInterval(kopyala, 40);
   const yayin = kopya.captureStream(25);
+  sesIzi()?.forEach((iz) => yayin.addTrack(iz));
   kaydedici = new MediaRecorder(yayin, { mimeType: "video/webm", videoBitsPerSecond: 5e6 });
   kaydedici.ondataavailable = (e) => parca.push(e.data);
   kaydedici.onstop = () => {
@@ -277,9 +287,9 @@ addEventListener("beforeunload", (e) => { if (kaydedici) e.preventDefault(); });
 // --- Pencereler ----------------------------------------------------------------
 
 function tamEkran() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-function kilavuzAc() { dur(); $("dKilavuz").showModal(); }
+function kilavuzAc() { dur(); konus(false); korna(false); $("dKilavuz").showModal(); }
 function ayarAc() {
-  dur();
+  dur(); konus(false); korna(false);
   $("aPi").value = ayar.pi || "192.168.50.2";
   $("aHiz").value = ayar.hiz; $("aDonus").value = ayar.donus; $("aVolt").value = ayar.volt;
   $("aCevir").checked = ayar.cevir; $("aCizgi").checked = ayar.cizgi;
@@ -315,4 +325,6 @@ setInterval(() => {
   if (kaydedici) $("kayitSure").textContent = saat(performance.now() - kayitBasi);
 }, GONDERME_MS);
 
-hizSec(hiz); isikCiz(); ayarUygula(); goster(); baglan();
+hizSec(hiz); isikCiz(); ayarUygula(); goster();
+// ses.js yüklendikten sonra bağlan
+addEventListener("DOMContentLoaded", baglan);

@@ -16,6 +16,7 @@ Komutlar operatör PC'de, bu klasörün içinde çalışır. Bir test geçmeden 
 - **Ana kod değişince:** `python robot.py yukle`. Pi tarafı değişince `python robot.py kur`.
 - `cevir` ve `yukle`, Pico PC'ye takılı değilse Pi üzerinden çalışır; Pico'yu sökmek gerekmez.
 - **Dururken akım görünüyorsa:** `python robot.py teshis` motorları döndürmeden nedenini araştırır.
+- **Ses:** USB ses kartı Pi'ye takılıyken `python robot.py ses` servisi kurar, kartı ve mikrofonu dener.
 - **Sürüş arayüzü:** test 6 yerine `arayuz/` klasöründeki Windows programıyla da sürülebilir.
 - **Pi–Pico bağlantısı USB'dir**, Pico gücünü de oradan alır. İleride UART'a dönülürse kod değişmez: dört tel
   (5 V, GND, Pi pin 8 → GP1, Pi pin 10 ← GP0) bağlanır, USB çıkarılır; köprü kendisi UART'a geçer.
