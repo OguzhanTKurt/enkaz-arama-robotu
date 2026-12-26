@@ -114,6 +114,7 @@ Her aşamanın yapılacaklar listesi: [`docs/yol-haritasi.md`](docs/yol-haritasi
 ├── pi/      Raspberry Pi 4 tarafı (ağ, kamera, ses, komut köprüsü)
 ├── pico/    Raspberry Pi Pico yazılımı (MicroPython)
 ├── pc/      Operatör bilgisayarı (kontrol arayüzü, ölçüm araçları)
+├── arayuz/  Sürüş arayüzü, çift tıkla açılan Windows programı (Go + web)
 ├── robot.py Kurulum, test ve sürüş komutları (operatör PC)
 └── docs/    Mimari, donanım, güç hattı, yol haritası, ölçüm sonuçları
 ```

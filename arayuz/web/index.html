@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Enkaz Robotu</title>
+<link rel="icon" href="simge.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <img src="simge.png" alt="" width="26" height="26">
+  <h1>Enkaz Robotu</h1>
+  <div class="cipler">
+    <span class="cip" id="cKopru">Robot</span>
+    <span class="cip" id="cPico">Motor kartı</span>
+    <span class="cip" id="cKamera">Kamera</span>
+  </div>
+  <span class="bosluk"></span>
+  <button id="bKilavuz">Kılavuz <kbd>H</kbd></button>
+  <button id="bAyar">Ayarlar <kbd>O</kbd></button>
+  <button id="bTam">Tam ekran <kbd>F</kbd></button>
+</header>
+
+<main>
+  <aside id="solPanel">
+    <section>
+      <h2>Sürüş</h2>
+      <div class="tuslar">
+        <div class="tus" data-yon="ileri" style="grid-area:w"><b>W</b><i>ileri</i></div>
+        <div class="tus" data-yon="sol" style="grid-area:a"><b>A</b><i>sola dön</i></div>
+        <div class="tus" data-yon="geri" style="grid-area:s"><b>S</b><i>geri</i></div>
+        <div class="tus" data-yon="sag" style="grid-area:d"><b>D</b><i>sağa dön</i></div>
+        <div class="tus dur" id="tDur" style="grid-area:x"><b>Boşluk</b><i>dur</i></div>
+      </div>
+      <p class="not">Ok tuşları da çalışır. Tuşu bırakınca robot durur.</p>
+    </section>
+    <section>
+      <h2>Hız <output id="hizYazi"></output></h2>
+      <div class="kademe" id="kademe"></div>
+      <p class="not"><kbd>1</kbd> … <kbd>5</kbd> tuşlarıyla seç</p>
+    </section>
+    <section>
+      <h2>Işık <output id="isikYazi"></output></h2>
+      <div class="satir">
+        <button id="bIsik" class="genis">Aç / kapat <kbd>L</kbd></button>
+      </div>
+      <input type="range" id="isik" min="5" max="100" step="5" aria-label="Işık parlaklığı">
+    </section>
+  </aside>
+
+  <div id="sahne">
+    <canvas id="goruntu" width="1280" height="720"></canvas>
+    <svg id="kilavuzCizgi" viewBox="0 0 160 90" preserveAspectRatio="none" hidden>
+      <path d="M80 40v10M75 45h10M45 90L64 58M115 90L96 58M56 72h48"/>
+    </svg>
+    <div id="bosGoruntu"><strong id="bosBaslik">Kamera bekleniyor</strong><span id="bosMetin"></span></div>
+    <div id="uyari" hidden></div>
+    <div id="kayitIsareti" hidden>KAYIT <span id="kayitSure"></span></div>
+    <div id="bildirim" hidden></div>
+  </div>
+
+  <aside id="sagPanel">
+    <section>
+      <h2>Batarya <output id="volt">-</output></h2>
+      <div class="cubuk"><div id="bataryaDolu"></div></div>
+      <p class="not" id="bataryaNot">Ölçüm bekleniyor</p>
+    </section>
+    <section>
+      <h2>Motorlar</h2>
+      <div class="motor"><span>Sol</span><div class="ikiYon"><div id="mSol"></div></div><output id="mSolY">-</output></div>
+      <div class="motor"><span>Sağ</span><div class="ikiYon"><div id="mSag"></div></div><output id="mSagY">-</output></div>
+      <div class="akim"><span>Akım</span><output id="akim">-</output><em id="akimEtiket">doğrulanmadı</em></div>
+    </section>
+    <section>
+      <h2>Kayıt</h2>
+      <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
+      <button id="bVideo" class="genis">Video kaydı <kbd>R</kbd></button>
+    </section>
+    <section class="ses" aria-disabled="true">
+      <h2>Ses <em>bağlı değil</em></h2>
+      <button class="genis" disabled>Konuş (basılı tut) <kbd>T</kbd></button>
+      <button class="genis" disabled>Ortamı dinle <kbd>M</kbd></button>
+      <button class="genis" disabled>Korna <kbd>K</kbd></button>
+      <label class="not">Hoparlör sesi<input type="range" disabled value="60"></label>
+      <p class="not">Ses kartı, mikrofon ve hoparlör takılınca açılacak.</p>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <span>Sürüş süresi <b id="sure">00:00</b></span>
+  <span>Görüntü <b id="fps">-</b></span>
+  <span id="odak"></span>
+  <span class="bosluk"></span>
+  <span>Acil durumda robotun XT60 fişini çek</span>
+</footer>
+
+<dialog id="dAyar">
+  <form method="dialog">
+    <h2>Ayarlar</h2>
+    <label>Robotun adresi<input id="aPi" spellcheck="false" pattern="\d{1,3}(\.\d{1,3}){3}"></label>
+    <label>Açılıştaki hız<select id="aHiz"><option value="20">%20</option><option value="40">%40</option><option value="60">%60</option><option value="80">%80</option><option value="100">%100</option></select></label>
+    <label>Giderken dönüş<select id="aDonus"><option value="60">yumuşak</option><option value="33">normal</option><option value="0">keskin</option></select></label>
+    <label>Batarya uyarısı (volt)<input id="aVolt" type="number" min="9.6" max="11.5" step="0.1"></label>
+    <label>Görüntüyü 180° çevir<input id="aCevir" type="checkbox"></label>
+    <label>Nişan ve yol çizgileri<input id="aCizgi" type="checkbox"></label>
+    <p class="not">Yol çizgileri göz kararıdır, mesafe ölçmez.</p>
+    <div class="satir">
+      <button type="button" id="bFfplay">Görüntüyü ayrı pencerede aç</button>
+      <span class="bosluk"></span>
+      <button value="vazgec" formnovalidate>Vazgeç</button>
+      <button id="aKaydet" value="kaydet" class="ana">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dKilavuz">
+  <form method="dialog">
+    <h2>Kullanım kılavuzu</h2>
+    <div class="metin">
+      <h3>Başlarken</h3>
+      <ol>
+        <li>Cat6 kablosunu bilgisayara ve robota tak.</li>
+        <li>Robotun XT60 fişini tak, 1 dakika bekle.</li>
+        <li>Üstteki Robot, Motor kartı ve Kamera yeşil olunca hazırsın.</li>
+        <li>İlk denemede tekerlekler havada olsun, hızı %20 seç.</li>
+      </ol>
+      <h3>Tuşlar</h3>
+      <table>
+        <tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>İleri, geri</td></tr>
+        <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>Tek başına: olduğu yerde döner. W ya da S ile birlikte: giderken döner</td></tr>
+        <tr><td><kbd>Boşluk</kbd></td><td>Dur. Yeniden gitmek için tuşu bırakıp tekrar bas</td></tr>
+        <tr><td><kbd>1</kbd> - <kbd>5</kbd></td><td>Hız: %20, %40, %60, %80, %100</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Işığı aç, kapat</td></tr>
+        <tr><td><kbd>P</kbd> <kbd>R</kbd></td><td>Fotoğraf çek, video kaydını başlat ya da bitir</td></tr>
+        <tr><td><kbd>F</kbd> <kbd>O</kbd> <kbd>H</kbd></td><td>Tam ekran, ayarlar, kılavuz</td></tr>
+      </table>
+      <h3>Robot kendiliğinden ne zaman durur?</h3>
+      <p>Tuşu bırakınca, başka bir pencereye geçince, bu pencere kapanınca ve Cat6 kopunca.</p>
+      <h3>Bir şey çalışmıyorsa</h3>
+      <table>
+        <tr><td>Robot kırmızı</td><td>Robot açık mı, Cat6 iki uçta takılı mı? Yeni açtıysan 1 dakika bekle</td></tr>
+        <tr><td>Motor kartı kırmızı</td><td>Pico'nun USB kablosu Pi'ye takılı mı?</td></tr>
+        <tr><td>Kamera kırmızı</td><td>Eski görüntü penceresi açıksa kapat. Kamera aynı anda tek pencereye görüntü verir</td></tr>
+        <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
+        <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
+      </table>
+      <h3>Akım neden "doğrulanmadı"?</h3>
+      <p>Motorlar dururken 1 A'in üstünde akım görünüyor ve nedeni henüz bulunmadı. O sayıya güvenme.</p>
+      <h3>Kayıtlar</h3>
+      <p>Fotoğraf ve videolar, Videolar klasöründeki "Enkaz Robotu" klasörüne kaydedilir.</p>
+    </div>
+    <div class="satir"><span class="bosluk"></span><button class="ana" autofocus>Kapat</button></div>
+  </form>
+</dialog>
+<script src="surus.js"></script>
+</body>
+</html>
