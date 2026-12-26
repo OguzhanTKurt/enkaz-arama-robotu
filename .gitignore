@@ -4,5 +4,6 @@ __pycache__/
 venv/
 *.log
 olcumler/*.csv
+pc/kayitlar/*.png
 .DS_Store
 Thumbs.db
