@@ -6,7 +6,7 @@ const YONLER = { KeyW: "ileri", ArrowUp: "ileri", KeyS: "geri", ArrowDown: "geri
 const GONDERME_MS = 50;
 
 const ayar = Object.assign(
-  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
+  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, sabitle: true, cizgi: false, parlaklik: 100,
     dinleSes: 100, hopSes: 80, hopVar: false, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
@@ -88,7 +88,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyK") return korna(true);
   const kademe = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (kademe) return hizSec(KADEMELER[kademe[1] - 1]);
-  ({ KeyL: isikDegistir, KeyP: foto, KeyR: video, KeyF: tamEkran,
+  ({ KeyL: isikDegistir, KeyG: sabitleDegistir, KeyP: foto, KeyR: video, KeyF: tamEkran,
      KeyO: ayarAc, KeyH: kilavuzAc, KeyM: dinleDegistir })[e.code]?.();
 });
 addEventListener("keyup", (e) => {
@@ -123,6 +123,15 @@ function isikCiz() {
 function isikDegistir() { isikAcik = !isikAcik; isikCiz(); }
 $("isik").addEventListener("input", (e) => { ayar.parlaklik = +e.target.value; ayarYaz(); isikCiz(); });
 $("bIsik").addEventListener("click", isikDegistir);
+
+function sabitleDegistir() {
+  ayar.sabitle = !ayar.sabitle;
+  sabitleyici.sifirla();
+  ayarYaz();
+  ayarUygula();
+  bildir(ayar.sabitle ? "Görüntü sabitleme açıldı." : "Görüntü sabitleme kapatıldı.");
+}
+$("bSabitle").addEventListener("click", sabitleDegistir);
 
 // --- Bağlantı ve göstergeler -------------------------------------------------
 
@@ -204,6 +213,7 @@ let cozucu = null, kodek = null, sonKare = 0, bekleyen = null, kareSay = 0, ayri
 
 function kodekKur(k) {
   kodek = k;
+  sabitleyici.sifirla();
   if (cozucu && cozucu.state !== "closed") cozucu.close();
   cozucu = null;
   if (!("VideoDecoder" in window)) { kameraHata = "Tarayıcı bu görüntüyü çözemiyor."; return; }
@@ -239,8 +249,19 @@ function ciz() {
   if (!f) return;
   if (tuval.width !== f.displayWidth || tuval.height !== f.displayHeight) {
     tuval.width = f.displayWidth; tuval.height = f.displayHeight;
+    sabitleyici.sifirla();
   }
-  cizim.drawImage(f, 0, 0);
+  if (ayar.sabitle) {
+    const [sx, sy, sw, sh] = sabitleyici.hesapla(f);
+    cizim.drawImage(
+      f,
+      sx * f.displayWidth, sy * f.displayHeight,
+      sw * f.displayWidth, sh * f.displayHeight,
+      0, 0, tuval.width, tuval.height,
+    );
+  } else {
+    cizim.drawImage(f, 0, 0);
+  }
   f.close();
 }
 
@@ -322,7 +343,7 @@ function ayarAc() {
   $("aPi").value = ayar.pi || "192.168.50.2";
   $("aHiz").value = ayar.hiz; $("aDonus").value = ayar.donus; $("aVolt").value = ayar.volt;
   $("aGelistirici").checked = ayar.gelistirici;
-  $("aCevir").checked = ayar.cevir; $("aCizgi").checked = ayar.cizgi;
+  $("aCevir").checked = ayar.cevir; $("aSabitle").checked = ayar.sabitle; $("aCizgi").checked = ayar.cizgi;
   $("dAyar").returnValue = "";
   $("dAyar").showModal();
   sesAyarAc();
@@ -330,12 +351,15 @@ function ayarAc() {
 function ayarUygula() {
   document.body.classList.toggle("cevir", ayar.cevir);
   $("kilavuzCizgi").toggleAttribute("hidden", !ayar.cizgi);
+  $("bSabitle").classList.toggle("acik", ayar.sabitle);
 }
 $("dAyar").addEventListener("close", () => {
   if ($("dAyar").returnValue !== "kaydet") return;
+  const oncekiSabitle = ayar.sabitle;
   Object.assign(ayar, { pi: $("aPi").value.trim(), hiz: +$("aHiz").value, donus: +$("aDonus").value,
-    volt: +$("aVolt").value || 9.9, cevir: $("aCevir").checked, cizgi: $("aCizgi").checked,
-    gelistirici: $("aGelistirici").checked });
+    volt: +$("aVolt").value || 9.9, cevir: $("aCevir").checked, sabitle: $("aSabitle").checked,
+    cizgi: $("aCizgi").checked, gelistirici: $("aGelistirici").checked });
+  if (oncekiSabitle !== ayar.sabitle) sabitleyici.sifirla();
   if (!ayar.gelistirici) ayar.guc = 100;
   sesAyarKaydet(); ayarYaz(); ayarUygula(); piyasaCiz();
   ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: "pi", pi: ayar.pi }));
