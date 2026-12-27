@@ -209,9 +209,11 @@ function goster() {
 // --- Kamera ------------------------------------------------------------------
 
 const tuval = $("goruntu"), cizim = tuval.getContext("2d");
-let cozucu = null, kodek = null, sonKare = 0, bekleyen = null, kareSay = 0, ayriPencere = false, kameraHata = "";
+let cozucu = null, kodek = null, sonKare = 0, bekleyen = null, kareSay = 0, gelenSay = 0, ayriPencere = false, kameraHata = "";
 
+let cozucuZamani = 0;
 function kodekKur(k) {
+  cozucuZamani = performance.now();
   kodek = k;
   sabitleyici.sifirla();
   if (cozucu && cozucu.state !== "closed") cozucu.close();
@@ -234,6 +236,7 @@ function kodekKur(k) {
 
 function kare(veri) {
   const anahtar = new Uint8Array(veri, 0, 1)[0] === 1;
+  gelenSay++;
   if (!cozucu && kodek && anahtar) kodekKur(kodek);     // hatadan sonra yeniden kur
   if (!cozucu || cozucu.state !== "configured") return;
   if (cozucu.decodeQueueSize > 8) { cozucu.reset(); kodekKur(kodek); }   // birikmeyi at
@@ -271,7 +274,9 @@ let sonSaniye = performance.now();
 setInterval(() => {
   const simdi = performance.now(), canli = simdi - sonKare < 1500 && sonKare > 0;
   $("fps").textContent = canli ? Math.round(kareSay * 1000 / (simdi - sonSaniye)) + " kare/sn" : "-";
-  kareSay = 0; sonSaniye = simdi;
+  // Kareler geliyor ama çözücü susmuşsa yeniden kur
+  if (gelenSay && kodek && simdi - Math.max(sonKare, cozucuZamani) > 3000) kodekKur(kodek);
+  kareSay = gelenSay = 0; sonSaniye = simdi;
   cip("cKamera", canli || (ayriPencere ? null : false));
   $("bosGoruntu").hidden = canli;
   $("bosBaslik").textContent = ayriPencere ? "Görüntü ayrı pencerede" : sonKare ? "Görüntü kesildi" : "Kamera bekleniyor";
