@@ -155,6 +155,7 @@ function sesDurumu(m) {
   sesDur = m;
   if (!m.cikis) { konus(false); korna(false); }
   sesCiz();
+  piyasaDurumu();
 }
 
 function sesCiz() {

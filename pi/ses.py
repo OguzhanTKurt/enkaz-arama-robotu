@@ -8,6 +8,11 @@ sistemdeki arecord/aplay ile okunup çalınır, ek paket gerekmez.
 Paket (iki yön):  1 bayt tür, 2 bayt uzunluk (big endian), veri
   Pi -> PC   M  mikrofon sesi        D  durum, JSON (kart, mikrofon, cikis, hata)
   PC -> Pi   L  1/0: dinlemeyi aç/kapat        H  hoparlöre çalınacak ses
+             P  1/0: piyasa modunu aç/kapat    V  müzik sesi, 1 bayt (0-100)
+
+Piyasa modu: robot Bluetooth hoparlör olur, telefondan gelen müzik BlueALSA'dan
+okunur. Hoparlör tek kanala bağlı olduğu için sol ve sağ birleştirilir. Konuşma ve
+korna önceliklidir, o sırada müzik susar. Paketleri "kur.sh piyasa" kurar.
 
 Hoparlörün takılı olup olmadığı anlaşılamaz: kart yalnız kendi çıkışını bildirir.
 
@@ -21,10 +26,12 @@ import math
 import os
 import re
 import select
+import shutil
 import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 
 TCP_PORTU = 5001
@@ -33,6 +40,10 @@ PARCA = HIZ // 50 * 2     # 20 ms, bayt
 KART_ARALIGI = 1.0        # s, kartı arama ve durum gönderme aralığı
 CIKIS_BEKLEME = 0.4       # s, ses gelmezse aplay kapatılır
 YENIDEN = 2.0             # s, arecord kapanırsa yeniden deneme aralığı
+MUZIK_BEKLEME = 1.0       # s, telefon susarsa kart bırakılır
+MUZIK_SESI = 25           # %, PC söyleyene kadar; kısık başlar
+MUZIK_ACILMA = 2.0        # s, müzik sıfırdan bu sürede yükselir
+BT_ADI = "Enkaz Robotu"
 GIDEN_SINIR = 64 * 1024   # bayt (2 s); PC yetişemezse eski ses atılır
 
 
@@ -71,9 +82,18 @@ def seviye_ayarla(no: int) -> None:
             amixer("sset", ad, "on")
 
 
-def alsa(program: str, no: int, aygit: int) -> list:
+def alsa(program: str, no: int, aygit: int, hiz: int = HIZ, tampon_ms: int = 120) -> list:
     return [program, "-q", "-D", f"plughw:{no},{aygit}", "-t", "raw", "-f", "S16_LE",
-            "-r", str(HIZ), "-c", "1", "--buffer-time=120000", "--period-time=20000"]
+            "-r", str(hiz), "-c", "1", f"--buffer-time={tampon_ms * 1000}", "--period-time=20000"]
+
+
+def tek_kanal(veri: bytes, kanal: int, kazanc: float) -> bytes:
+    """Kanalların ortalamasını kazançla çarpar (0-1), taşma olmaz."""
+    ornek = array.array("h", veri)
+    k = int(kazanc * 65536)
+    if kanal == 2:
+        return array.array("h", [(a + b) * k >> 17 for a, b in zip(ornek[::2], ornek[1::2])]).tobytes()
+    return array.array("h", [a * k >> 16 for a in ornek]).tobytes()
 
 
 def paket(tur: bytes, veri: bytes) -> bytes:
@@ -112,6 +132,114 @@ class Program:
         self.surec.stderr.close()
 
 
+class Piyasa(threading.Thread):
+    """Bluetooth'u açıp kapatır ve bağlanan telefonun ses kaynağını bulur.
+
+    Komutlar yavaş olabildiği için ayrı iş parçacığındadır; ses akışı Servis'tedir."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.istek = self.acik = False
+        self.uyan = threading.Event()
+        self.telefon = self.hata = ""
+        self.pcm = None                 # (yol, örnek/s, kanal)
+        self.ajan = None
+        self.gorunur = False
+
+    @staticmethod
+    def kurulu() -> bool:
+        return all(map(shutil.which, ("bluetoothctl", "bluealsa-cli", "bt-agent")))
+
+    @staticmethod
+    def komut(*k) -> str:
+        try:
+            s = subprocess.run(k, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, errors="replace", timeout=8)
+            return s.stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+
+    def durum(self) -> dict:
+        return {"kurulu": self.kurulu(), "acik": self.istek, "hazir": self.acik,
+                "telefon": self.telefon, "hata": self.hata}
+
+    def iste(self, acik: bool) -> None:
+        self.istek = acik
+        self.uyan.set()
+
+    def ayarla(self, ozellik: str, deger: str) -> bool:
+        return "succeeded" in self.komut("bluetoothctl", ozellik, deger)
+
+    def ajan_bak(self) -> None:
+        if not self.ajan or self.ajan.poll() is not None:     # eşleşmeyi PIN sormadan kabul eder
+            self.ajan = subprocess.Popen(["bt-agent", "-c", "NoInputNoOutput"], stdin=subprocess.DEVNULL,
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def ac(self) -> None:
+        if not self.ayarla("power", "on"):
+            self.hata = "Bluetooth açılamadı"
+            return
+        self.ayarla("system-alias", BT_ADI)
+        self.ayarla("discoverable-timeout", "0")
+        self.ajan_bak()
+        self.acik, self.hata = True, ""
+        print("Piyasa modu açık", flush=True)
+
+    def kapat(self) -> None:
+        self.pcm, self.telefon = None, ""
+        if self.ajan:
+            self.ajan.kill()            # SIGTERM ile kapanmıyor
+            self.ajan.wait()
+            self.ajan = None
+        kapandi = self.ayarla("power", "off")
+        self.hata = "" if kapandi else "Bluetooth kapatılamadı"
+        self.gorunur = False
+        if kapandi and self.acik:
+            print("Piyasa modu kapalı", flush=True)
+        self.acik = not kapandi
+
+    def telefona_bak(self) -> None:
+        self.ajan_bak()
+        yollar = re.findall(r"^/\S+/dev_(\w+)/a2dpsnk/source$", self.komut("bluealsa-cli", "list-pcms"), re.M)
+        if not yollar:
+            self.pcm, self.telefon = None, ""
+        elif not self.pcm or f"dev_{yollar[0]}/" not in self.pcm[0]:
+            yol = re.search(rf"^/\S+/dev_{yollar[0]}/a2dpsnk/source$",
+                            self.komut("bluealsa-cli", "list-pcms"), re.M)
+            bilgi = self.komut("bluealsa-cli", "info", yol.group(0)) if yol else ""
+            hiz = re.search(r"^(?:Rate|Sampling): (\d+)", bilgi, re.M)
+            kanal = re.search(r"^Channels: ([12])$", bilgi, re.M)
+            if hiz and kanal and "Format: S16_LE" in bilgi:
+                ad = re.search(r"^\s*Alias: (.+)$",
+                               self.komut("bluetoothctl", "info", yollar[0].replace("_", ":")), re.M)
+                self.telefon = ad.group(1) if ad else "telefon"
+                self.pcm = (yol.group(0), int(hiz.group(1)), int(kanal.group(1)))
+                print(f"Telefon bağlandı, {self.pcm[1]} Hz", flush=True)
+        # Bir telefon bağlıyken robot başkalarına görünmesin
+        if self.gorunur != (not self.telefon):
+            deger = "off" if self.telefon else "on"
+            if self.ayarla("pairable", deger) and self.ayarla("discoverable", deger):
+                self.gorunur = not self.telefon
+
+    def run(self) -> None:
+        ilk = True                      # Pi, Bluetooth'u açık başlatır: istenene kadar kapalı dursun
+        while True:
+            self.uyan.wait(1)
+            self.uyan.clear()
+            if not self.kurulu():
+                continue
+            try:
+                if self.istek and not self.acik:
+                    self.ac()
+                elif not self.istek and (self.acik or ilk):
+                    self.kapat()
+                    ilk = bool(self.hata)
+                if self.acik and self.istek:
+                    self.telefona_bak()
+            except OSError as h:
+                self.hata = str(h)
+
+
 class Servis:
     def __init__(self):
         self.dinleyici = socket.create_server(("0.0.0.0", TCP_PORTU))
@@ -124,6 +252,13 @@ class Servis:
         self.hata = ""
         self.son_kart = self.son_kayit = -YENIDEN
         self.son_ses = 0.0
+        self.cikis_muzik = False       # açık aplay müzik mi, konuşma mı
+        self.piyasa = Piyasa()
+        self.piyasa.start()
+        self.muzik = self.muzik_pcm = None
+        self.muzik_kalan = b""
+        self.muzik_sesi, self.muzik_kazanc = MUZIK_SESI, 0.0
+        self.son_muzik = -YENIDEN
 
     def pc_kapat(self) -> None:
         if self.pc:
@@ -131,7 +266,8 @@ class Servis:
             print("PC ayrıldı", flush=True)
         self.pc, self.gelen, self.giden, self.dinle = None, b"", b"", False
         self.kayit_kapat()
-        self.cikis_kapat()
+        if not self.cikis_muzik:
+            self.cikis_kapat()
 
     def kayit_kapat(self) -> None:
         if self.kayit:
@@ -142,6 +278,7 @@ class Servis:
         if self.cikis:
             self.cikis.kapat(hemen)
             self.cikis = None
+        self.cikis_muzik = False
 
     def gonder(self, tur: bytes, veri: bytes) -> None:
         if self.pc and (tur == b"D" or len(self.giden) < GIDEN_SINIR):
@@ -163,7 +300,8 @@ class Servis:
             "kart": self.kart[1] if self.kart else "",
             "mikrofon": bool(self.kart and self.kart[2] is not None),
             "cikis": bool(self.kart and self.kart[3] is not None),
-            "hata": self.hata}).encode())
+            "hata": self.hata,
+            "piyasa": {**self.piyasa.durum(), "ses": self.muzik_sesi}}).encode())
 
     def kayit_bak(self, simdi: float) -> None:
         if self.kayit and not self.kayit.calisiyor():
@@ -177,20 +315,62 @@ class Servis:
             self.son_kayit = simdi
             self.kayit = Program(alsa("arecord", self.kart[0], self.kart[2]), True)
 
-    def cal(self, veri: bytes, simdi: float) -> None:
+    def cikis_ac(self, muzik: bool) -> bool:
+        """Hoparlörü konuşma ya da müzik için hazırlar. Kartı aynı anda tek program açabilir."""
         if not self.kart or self.kart[3] is None:
-            return
+            return False
         if self.cikis and not self.cikis.calisiyor():
             self.hata = self.cikis.hata() or "aplay kapandı"
             print("Hoparlör hatası:", self.hata, flush=True)
             self.cikis_kapat()
+        if self.cikis and self.cikis_muzik != muzik:
+            if muzik:
+                return False           # konuşma ve korna bitene kadar müzik susar
+            self.cikis_kapat()
         if not self.cikis:
-            self.cikis = Program(alsa("aplay", self.kart[0], self.kart[3]), False)
+            ek = (self.muzik_pcm[1], 300) if muzik else ()
+            self.cikis = Program(alsa("aplay", self.kart[0], self.kart[3], *ek), False)
+            self.cikis_muzik = muzik
+            self.muzik_kazanc = 0.0
+        return True
+
+    def cal(self, veri: bytes, simdi: float) -> None:
+        if not self.cikis_ac(False):
+            return
         self.son_ses = simdi
         try:
             os.write(self.cikis.boru.fileno(), veri)
         except OSError:
             pass                       # boru dolu ya da kart çıktı: bu parçayı atla
+
+    def muzik_bak(self, simdi: float) -> None:
+        """Telefon bağlanınca sesini okumaya başlar, ayrılınca bırakır."""
+        pcm = self.piyasa.pcm
+        if self.muzik and (pcm != self.muzik_pcm or not self.muzik.calisiyor()):
+            self.muzik.kapat()
+            self.muzik = None
+            if self.cikis_muzik:
+                self.cikis_kapat()
+        if pcm and not self.muzik and simdi - self.son_muzik >= YENIDEN:
+            self.son_muzik, self.muzik_pcm, self.muzik_kalan = simdi, pcm, b""
+            self.muzik = Program(["bluealsa-cli", "open", pcm[0]], True)
+
+    def muzik_cal(self, veri: bytes, simdi: float) -> None:
+        _, hiz, kanal = self.muzik_pcm
+        veri = self.muzik_kalan + veri
+        tam = len(veri) - len(veri) % (2 * kanal)
+        veri, self.muzik_kalan = veri[:tam], veri[tam:]
+        if not veri or not self.cikis_ac(True):
+            return
+        self.son_ses = simdi
+        adim = 1024 * 2 * kanal        # çıkan parça PIPE_BUF'tan küçük: boruya yarım yazılmaz
+        for i in range(0, tam, adim):
+            hedef = (self.muzik_sesi / 100) ** 2
+            self.muzik_kazanc = min(hedef, self.muzik_kazanc + hedef * 1024 / hiz / MUZIK_ACILMA)
+            try:
+                os.write(self.cikis.boru.fileno(), tek_kanal(veri[i:i + adim], kanal, self.muzik_kazanc))
+            except OSError:
+                return
 
     def komutlar(self, simdi: float) -> None:
         while len(self.gelen) >= 3:
@@ -203,9 +383,14 @@ class Servis:
                 self.son_kayit = -YENIDEN
             elif tur == b"H" and uzunluk % 2 == 0:
                 self.cal(veri, simdi)
+            elif tur == b"P":
+                self.piyasa.iste(veri == b"1")
+            elif tur == b"V" and uzunluk == 1:
+                self.muzik_sesi = min(veri[0], 100)
 
     def adim(self) -> None:
-        okunan = [self.dinleyici] + [x for x in (self.pc, self.kayit and self.kayit.boru) if x]
+        okunan = [self.dinleyici] + [x for x in (self.pc, self.kayit and self.kayit.boru,
+                                                 self.muzik and self.muzik.boru) if x]
         yazilan = [self.pc] if self.pc and self.giden else []
         hazir, yazilir, _ = select.select(okunan, yazilan, [], 0.05)
         simdi = time.monotonic()
@@ -225,6 +410,8 @@ class Servis:
             if veri:
                 self.hata = ""
                 self.gonder(b"M", veri)
+        if self.muzik and self.muzik.boru in hazir:
+            self.muzik_cal(os.read(self.muzik.boru.fileno(), 32768), simdi)
         try:
             if self.pc in hazir:
                 veri = self.pc.recv(65536)
@@ -238,10 +425,11 @@ class Servis:
             pass
         except OSError:
             self.pc_kapat()
-        if self.cikis and simdi - self.son_ses > CIKIS_BEKLEME:
+        if self.cikis and simdi - self.son_ses > (MUZIK_BEKLEME if self.cikis_muzik else CIKIS_BEKLEME):
             self.cikis_kapat(hemen=False)
         self.kart_bak(simdi)
         self.kayit_bak(simdi)
+        self.muzik_bak(simdi)
 
 
 def desibel(ornekler) -> float:
