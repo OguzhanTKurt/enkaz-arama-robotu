@@ -45,7 +45,8 @@ const (
 	gonderme      = 50 * time.Millisecond
 	ekranSustu    = 200 * time.Millisecond
 	kopruSustu    = 500 * time.Millisecond
-	kapanmaSuresi = 5 * time.Second // pencere kapandıktan sonra programın bekleme süresi
+	soketYenile   = 1500 * time.Millisecond // bu süre cevap gelmezse robota yeniden bağlan
+	kapanmaSuresi = 5 * time.Second         // pencere kapandıktan sonra programın bekleme süresi
 )
 
 //go:embed web
@@ -231,8 +232,9 @@ func (e *ekran) surus() {
 	}()
 	sayac := time.NewTicker(gonderme)
 	defer sayac.Stop()
-	var sonCevap time.Time
+	var acilis, sonCevap time.Time
 	var durum []int
+	birak := true // bağlantı yeni kuruldu: tuşlar bir kez bırakılmadan robot yürümesin
 	tampon := make([]byte, 256)
 	for tur := 0; ; tur++ {
 		select {
@@ -245,8 +247,17 @@ func (e *ekran) surus() {
 				fmt.Fprint(c, "S,0,0,0")
 				c.Close()
 			}
-			c, _ = net.Dial("udp", net.JoinHostPort(pi, kopruPortu))
-			bagliAdres, sonCevap = pi, time.Time{}
+			c, bagliAdres, sonCevap = nil, pi, time.Time{}
+		}
+		// UDP soketi açıldığı andaki ağ kartına bağlı kalır. Robot kapalıyken açıldıysa
+		// komutlar internet kartından gider ve robot açılınca da öyle kalır; bu yüzden
+		// cevap gelmedikçe yeniden açılır.
+		if c == nil || time.Since(acilis) > soketYenile && time.Since(sonCevap) > soketYenile {
+			if c != nil {
+				c.Close()
+			}
+			c, _ = net.Dial("udp", net.JoinHostPort(bagliAdres, kopruPortu)) // ağ yoksa nil
+			acilis = time.Now()
 		}
 		e.mu.Lock()
 		sol, sag, led := e.sol, e.sag, e.led
@@ -254,9 +265,15 @@ func (e *ekran) surus() {
 			sol, sag = 0, 0
 		}
 		e.mu.Unlock()
-		if c == nil {
-			bagliAdres = "" // ağ kapalı, yeniden dene
-		} else {
+		if time.Since(sonCevap) > kopruSustu {
+			birak = true
+		} else if sol == 0 && sag == 0 {
+			birak = false
+		}
+		if birak {
+			sol, sag = 0, 0
+		}
+		if c != nil {
 			fmt.Fprintf(c, "S,%d,%d,%d", sol, sag, led) // hata: kablo çekili, durum gösterir
 			c.SetReadDeadline(time.Now().Add(5 * time.Millisecond))
 			for range 20 {

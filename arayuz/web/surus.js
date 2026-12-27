@@ -140,6 +140,8 @@ function motorCiz(id, v) {
 
 function goster() {
   const picoVar = kopruVar && durum[0] === 1;
+  // Bağlantı yokken basılı kalan tuş, bağlantı gelince robotu birden yürütmesin
+  if (!kopruVar && basili.size) { basili.clear(); tuslariCiz(); }
   cip("cKopru", kopruVar);
   cip("cPico", kopruVar ? picoVar : null);
   const [, failsafe, sol, sag, mv, maSol, maSag] = picoVar ? durum : [0, 0, null, null, -1, -1, -1];
