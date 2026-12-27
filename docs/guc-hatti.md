@@ -19,7 +19,7 @@
 | LED (XL4015 ACAV üzerinden) | ~0,3 A | ~0,4 A |
 | **Toplam** | **~2,7 A** | **~7,2 A** |
 
-Sınırlar: BMS 8 A sürekli, sigorta 10 A, hücreler 14 A sürekli.
+Sınırlar: BMS 8 A sürekli, sigorta 10 A. Hücrelerin (Orion 2450 mAh) sürekli akım sınırı doğrulanmadı.
 
 ## Kurallar
 

@@ -18,7 +18,7 @@
 ## Güç
 | Parça | Adet | Not |
 |---|---|---|
-| 3S Li-ion paket (3 × Aspilsan INR18650A28) | 1 | 10,8–12,6 V, BMS'li (punta) |
+| 3S Li-ion paket (3 × Orion 18650, 2450 mAh) | 1 | 10,8–12,6 V, BMS'li (punta) |
 | 3S BMS 8 A (balanssız) | 1 | Pakete puntalı |
 | 3S şarj modülü 12,6 V Type-C | 1 | |
 | XL4015 5 A gerilim düşürücü | 1 | Pi + fanlar + amfi için 5,1 V |
