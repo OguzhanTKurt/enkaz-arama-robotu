@@ -81,7 +81,7 @@ Mimarinin ayrıntıları: [`docs/mimari.md`](docs/mimari.md)
 | Hesaplama | Raspberry Pi 4 (8 GB), Raspberry Pi Pico |
 | Görüntü ve ses | Raspberry Pi kamera, USB ses kartı, yaka mikrofonu, PAM8403 + hoparlör |
 | Tahrik | 4 × JGA25-370 12 V 60 rpm, 2 × TB6612FNG |
-| Güç | 3S Li-ion (Aspilsan INR18650A28) + BMS, XL4015, 10 A sigorta, XT60/XT30 |
+| Güç | 3S Li-ion (3 × Orion 18650, 2450 mAh) + BMS, XL4015, 10 A sigorta, XT60/XT30 |
 | Sensörler | 2 × INA219 (akım + batarya gerilimi), ADXL345 (eğim) |
 | Aydınlatma | 2 × 3 W LED, sabit akım sürücü, PWM ile parlaklık |
 | Haberleşme | 20 m Cat6 |
