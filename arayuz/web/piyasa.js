@@ -13,7 +13,7 @@ function piyasaNedeni(p) {
   if (p.calan) return `Müziği robotta başka bir program çalıyor (${p.calan}).`;
   if (p.sapan) return `${p.sapan} bağlı ama müziği robotun programına gelmiyor. Telefondan bağlantıyı kesip yeniden bağlan.`;
   if (p.telefon) return "Bağlı: " + p.telefon + (p.telefonSes == null ? "."
-    : `. Telefonun sesi %${p.telefonSes}, hoparlöre giden %${p.cikan}.`);
+    : `. Telefonun sesi %${p.telefonSes}.`);
   return "Telefonun Bluetooth ayarından Enkaz Robotu'nu seç.";
 }
 
@@ -24,6 +24,8 @@ function piyasaCiz() {
   $("piyasaHal").textContent = !p?.kurulu ? "" : !p.acik ? "kapalı" : p.telefon ? "bağlı" : "açık";
   $("piyasaHal").classList.toggle("iyiYazi", !!p?.telefon);
   $("piyasaNot").textContent = piyasaNedeni(p);
+  $("muzikDuzey").hidden = !p?.telefon || p.cikan == null;
+  $("muzikDolu").style.width = (p?.cikan ?? 0) + "%";
   $("gucAlani").hidden = !ayar.gelistirici;
   $("guc").value = ayar.guc;
   $("gucY").textContent = "%" + ayar.guc;
