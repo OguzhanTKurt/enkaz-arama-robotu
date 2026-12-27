@@ -10,7 +10,9 @@ function piyasaNedeni(p) {
   if (!sesDur.cikis) return "Robotta ses kartı görünmüyor.";
   if (!p.acik) return p.hazir ? "Kapanıyor..." : "";
   if (!p.hazir) return "Açılıyor...";
-  return p.telefon ? "Bağlı: " + p.telefon : "Telefonun Bluetooth ayarından Enkaz Robotu'nu seç.";
+  if (p.calan) return `Müziği robotta başka bir program çalıyor (${p.calan}).`;
+  if (p.telefon) return "Bağlı: " + p.telefon + ". Sesi telefondan ayarla.";
+  return "Telefonun Bluetooth ayarından Enkaz Robotu'nu seç.";
 }
 
 function piyasaCiz() {
@@ -22,24 +24,11 @@ function piyasaCiz() {
   $("piyasaNot").textContent = piyasaNedeni(p);
 }
 
-// Robot saniyede bir durumunu yollar. Yeniden başladıysa sesi bilmez, tekrar söylenir.
-function piyasaDurumu() {
-  const p = sesDur.piyasa;
-  if (p && p.ses !== ayar.muzikSes) piyasaYolla({ t: "muzikSes", ses: ayar.muzikSes });
-  piyasaCiz();
-}
-
 $("bPiyasa").addEventListener("click", () => {
   const p = sesDur.piyasa;
   if (!p) return;
   p.acik = !p.acik;
   piyasaYolla({ t: "piyasa", acik: p.acik });
   piyasaCiz();
-});
-$("muzikSes").value = ayar.muzikSes;
-$("muzikSes").addEventListener("input", () => {
-  ayar.muzikSes = +$("muzikSes").value;
-  ayarYaz();
-  piyasaYolla({ t: "muzikSes", ses: ayar.muzikSes });
 });
 piyasaCiz();

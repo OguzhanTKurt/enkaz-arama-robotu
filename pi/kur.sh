@@ -48,6 +48,14 @@ WantedBy=multi-user.target
 EOF
 }
 
+# Paketle gelen bu servis telefonun sesini ses.py'den önce kapıp karta kendisi çalar.
+calani_kapat() {
+  if [ -e /usr/lib/systemd/system/bluealsa-aplay.service ]; then
+    sudo systemctl disable --now --quiet bluealsa-aplay.service || true
+    sudo systemctl mask --quiet bluealsa-aplay.service
+  fi
+}
+
 piyasa_kur() {
   local paketler="bluez bluez-alsa-utils bluez-tools rfkill"
   if ! command -v bluealsa-cli >/dev/null || ! command -v bt-agent >/dev/null; then
@@ -64,8 +72,7 @@ piyasa_kur() {
   # Telefon robotu hoparlör olarak göstersin, silinip yeniden eklenirse sorun çıkarmasın
   local ayar=/etc/bluetooth/main.conf
   sudo sed -i -E 's/^#?\s*Class\s*=.*/Class = 0x240414/; s/^#?\s*JustWorksRepairing\s*=.*/JustWorksRepairing = always/' "$ayar"
-  # Sesi ses.py çalar; bu servis kartı ondan önce kapmasın
-  sudo systemctl disable --now --quiet bluealsa-aplay.service
+  calani_kapat
   sudo rfkill unblock bluetooth
   sudo usermod -aG audio "$KULLANICI"
   sudo systemctl enable --quiet bluetooth.service bluealsa.service
@@ -96,6 +103,7 @@ servis_yaz robot-kamera "Enkaz robotu kamera yayını" "/usr/bin/bash \"$KLASOR/
 servis_yaz robot-kopru "Enkaz robotu komut köprüsü" "/usr/bin/python3 \"$KLASOR/kopru.py\""
 
 if [ "${1:-}" = guncelle ]; then
+  calani_kapat
   sudo systemctl daemon-reload
   sudo systemctl enable --quiet $SERVISLER
   sudo systemctl restart $SERVISLER

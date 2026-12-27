@@ -7,7 +7,7 @@ const GONDERME_MS = 50;
 
 const ayar = Object.assign(
   { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
-    dinleSes: 100, hopSes: 80, hopVar: false, muzikSes: 25, giris: null, cikis: null, zaman: 0 },
+    dinleSes: 100, hopSes: 80, hopVar: false, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
 let ayarSayaci = 0, ayarGeldi = false;
