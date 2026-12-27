@@ -53,7 +53,8 @@
       <label class="not">Sertlik <b id="driftSertY"></b><input type="range" id="driftSert" min="0" max="100" step="10"></label>
     </section>
     <section>
-      <h2>Kayıt</h2>
+      <h2>Kayıt ve görüntü</h2>
+      <button id="bSabitle" class="genis">Sabitleme <kbd>G</kbd></button>
       <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
       <button id="bVideo" class="genis">Video kaydı <kbd>R</kbd></button>
     </section>
@@ -123,6 +124,7 @@
     <label>Giderken dönüş<select id="aDonus"><option value="60">yumuşak</option><option value="33">normal</option><option value="0">keskin</option></select></label>
     <label>Batarya uyarısı (volt)<input id="aVolt" type="number" min="9.6" max="11.5" step="0.1"></label>
     <label>Görüntüyü 180° çevir<input id="aCevir" type="checkbox"></label>
+    <label>Görüntü sabitleme (titreşim azalt)<input id="aSabitle" type="checkbox"></label>
     <label>Nişan ve yol çizgileri<input id="aCizgi" type="checkbox"></label>
     <p class="not">Yol çizgileri göz kararıdır, mesafe ölçmez.</p>
     <label data-bakim hidden>Geliştirici modu (müziği %100'ün üstüne çıkarma)<input id="aGelistirici" type="checkbox"></label>
@@ -187,6 +189,7 @@
         <tr><td><kbd>Boşluk</kbd></td><td>Dur. Yeniden gitmek için tuşu bırakıp tekrar bas</td></tr>
         <tr><td><kbd>1</kbd> - <kbd>5</kbd></td><td>Hız: %20, %40, %60, %80, %100</td></tr>
         <tr><td><kbd>L</kbd></td><td>Işığı aç, kapat</td></tr>
+        <tr><td><kbd>G</kbd></td><td>Görüntü sabitlemeyi (titreşim azaltma) aç, kapat</td></tr>
         <tr><td><kbd>M</kbd></td><td>Robotun mikrofonunu dinle, kapat</td></tr>
         <tr><td><kbd>T</kbd> <kbd>K</kbd></td><td>Basılı tut: konuş, korna çal. Robotta hoparlör takılı olmalı</td></tr>
         <tr><td><kbd>P</kbd> <kbd>R</kbd></td><td>Fotoğraf çek, video kaydını başlat ya da bitir</td></tr>
@@ -220,6 +223,7 @@
   </form>
 </dialog>
 <script src="drift.js"></script>
+<script src="sabitle.js"></script>
 <script src="surus.js"></script>
 <script src="aygit.js"></script>
 <script src="ses.js"></script>
