@@ -8,12 +8,13 @@ sistemdeki arecord/aplay ile okunup çalınır, ek paket gerekmez.
 Paket (iki yön):  1 bayt tür, 2 bayt uzunluk (big endian), veri
   Pi -> PC   M  mikrofon sesi        D  durum, JSON (kart, mikrofon, cikis, hata)
   PC -> Pi   L  1/0: dinlemeyi aç/kapat        H  hoparlöre çalınacak ses
-             P  1/0: piyasa modunu aç/kapat
+             P  1/0: piyasa modunu aç/kapat    G  müziği güçlendirme, 1 bayt (100-150)
 
 Piyasa modu: robot Bluetooth hoparlör olur, telefondan gelen müzik BlueALSA'dan
 okunur. Hoparlör tek kanala bağlı olduğu için sol ve sağ birleştirilir. Konuşma ve
 korna önceliklidir, o sırada müzik susar. Paketleri "kur.sh piyasa" kurar.
 Müzik burada kısılmaz (%100), sesi telefonun tuşları ayarlar; onu BlueALSA uygular.
+Geliştirici modunda müzik %150'ye kadar güçlendirilir, tepeleri Ayar sınırlar.
 
 Hoparlörün takılı olup olmadığı anlaşılamaz: kart yalnız kendi çıkışını bildirir.
 
@@ -43,6 +44,9 @@ CIKIS_BEKLEME = 0.4       # s, ses gelmezse aplay kapatılır
 YENIDEN = 2.0             # s, arecord kapanırsa yeniden deneme aralığı
 MUZIK_BEKLEME = 1.0       # s, telefon susarsa kart bırakılır
 MUZIK_ACILMA = 2.0        # s, müzik sıfırdan bu sürede yükselir
+MUZIK_PARCA = 1024        # örnek, müzik bu boyda işlenir
+EN_COK_GUC = 150          # %, müziği en çok bu kadar güçlendirir
+TEPE = 32767              # 16 bitlik en büyük örnek, üstü cızırdar
 KONUSMA_MIKSER, MUZIK_MIKSER = "85%", "100%"   # kartın kendi çıkış düzeyi
 BT_ADI = "Enkaz Robotu"
 GIDEN_SINIR = 64 * 1024   # bayt (2 s); PC yetişemezse eski ses atılır
@@ -107,13 +111,46 @@ def alsa(program: str, no: int, aygit: int, hiz: int = HIZ, tampon_ms: int = 120
             "-r", str(hiz), "-c", "1", f"--buffer-time={tampon_ms * 1000}", "--period-time=20000"]
 
 
-def tek_kanal(veri: bytes, kanal: int, kazanc: float) -> bytes:
-    """Kanalların ortalamasını kazançla çarpar (0-1), taşma olmaz."""
-    ornek = array.array("h", veri)
-    k = int(kazanc * 65536)
-    if kanal == 2:
-        return array.array("h", [(a + b) * k >> 17 for a, b in zip(ornek[::2], ornek[1::2])]).tobytes()
-    return array.array("h", [a * k >> 16 for a in ornek]).tobytes()
+class Ayar:
+    """Müziği tek kanala indirir, istenirse kırpılmadan güçlendirir.
+
+    Parçalar bir parça geriden çıkar: sonraki parçanın tepesi önceden görülür, kazanç
+    oraya varmadan iner. Böylece güçlendirilen müzik TEPE'yi geçmez, cızırdamaz."""
+
+    def __init__(self, hiz: int, kanal: int):
+        self.hiz, self.kanal = hiz, kanal
+        self.kalan = b""
+        self.bekleyen = array.array("h")
+        self.kazanc = self.acilma = 0.0
+
+    @staticmethod
+    def sinir(ornek) -> float:
+        return TEPE / max(max(ornek), -min(ornek), 1) if ornek else math.inf
+
+    def ekle(self, veri: bytes, hedef: float):
+        """Gelen sesten çalınmaya hazır parçaları üretir. hedef: 1.0 = %100."""
+        self.kalan += veri
+        boy = MUZIK_PARCA * 2 * self.kanal
+        while len(self.kalan) >= boy:
+            ornek, self.kalan = array.array("h", self.kalan[:boy]), self.kalan[boy:]
+            if self.kanal == 2:
+                ornek = array.array("h", [(a + b) >> 1 for a, b in zip(ornek[::2], ornek[1::2])])
+            self.acilma = min(1.0, self.acilma + MUZIK_PARCA / self.hiz / MUZIK_ACILMA)
+            istenen = min(hedef * self.acilma, self.kazanc + 0.05)   # iniş hemen, çıkış yumuşak
+            yeni = min(istenen, self.sinir(self.bekleyen), self.sinir(ornek))
+            cikan, self.bekleyen = self.bekleyen, ornek
+            if cikan:
+                yield self.carp(cikan, self.kazanc, yeni)
+            self.kazanc = yeni
+
+    @staticmethod
+    def carp(ornek, bas: float, son: float) -> bytes:
+        """Kazancı parça boyunca bas'tan son'a götürür, basamak duyulmaz."""
+        adim, cikti = 32, array.array("h")
+        for i in range(0, len(ornek), adim):
+            k = int((bas + (son - bas) * i / len(ornek)) * 65536)
+            cikti.extend([a * k >> 16 for a in ornek[i:i + adim]])
+        return cikti.tobytes()
 
 
 def paket(tur: bytes, veri: bytes) -> bytes:
@@ -163,6 +200,7 @@ class Piyasa(threading.Thread):
         self.uyan = threading.Event()
         self.telefon = self.hata = ""
         self.pcm = None                 # (yol, örnek/s, kanal)
+        self.telefon_ses = None         # %, telefonun ses tuşlarıyla ayarlanan
         self.ajan = None
         self.gorunur = False
 
@@ -181,7 +219,7 @@ class Piyasa(threading.Thread):
 
     def durum(self) -> dict:
         return {"kurulu": self.kurulu(), "acik": self.istek, "hazir": self.acik,
-                "telefon": self.telefon, "hata": self.hata}
+                "telefon": self.telefon, "telefonSes": self.telefon_ses, "hata": self.hata}
 
     def iste(self, acik: bool) -> None:
         self.istek = acik
@@ -239,6 +277,9 @@ class Piyasa(threading.Thread):
                 print(f"Telefon bağlandı, {self.pcm[1]} Hz", flush=True)
             elif bilgi:
                 self.hata = "Telefonun ses biçimi desteklenmiyor"
+        ses = self.pcm and re.search(r"^Volume: (?:L: )?(\d+)",
+                                     self.komut("bluealsa-cli", "volume", self.pcm[0]), re.M)
+        self.telefon_ses = round(int(ses.group(1)) / 1.27) if ses else None
         # Bir telefon bağlıyken robot başkalarına görünmesin
         if self.gorunur != (not self.telefon):
             deger = "off" if self.telefon else "on"
@@ -280,7 +321,7 @@ class Servis:
         self.piyasa = Piyasa()
         self.piyasa.start()
         self.muzik = self.muzik_pcm = None
-        self.muzik_kalan, self.muzik_kazanc = b"", 0.0
+        self.guc, self.ayar, self.muzik_tepe = 100, None, 0
         self.mikser, self.mikser_duzeyi, self.calan = [], KONUSMA_MIKSER, ""
         self.son_muzik = -YENIDEN
 
@@ -332,7 +373,9 @@ class Servis:
             "mikrofon": bool(self.kart and self.kart[2] is not None),
             "cikis": bool(self.kart and self.kart[3] is not None),
             "hata": self.hata,
-            "piyasa": {**self.piyasa.durum(), "calan": self.calan}}).encode())
+            "piyasa": {**self.piyasa.durum(), "calan": self.calan, "guc": self.guc,
+                       "cikan": round(self.muzik_tepe / 327.67) if self.cikis_muzik else 0}}).encode())
+        self.muzik_tepe = 0
 
     def kayit_bak(self, simdi: float) -> None:
         if self.kayit and not self.kayit.calisiyor():
@@ -367,7 +410,8 @@ class Servis:
             ek = (self.muzik_pcm[1], 300) if muzik else ()
             self.cikis = Program(alsa("aplay", self.kart[0], self.kart[3], *ek), False)
             self.cikis_muzik = muzik
-            self.muzik_kazanc = 0.0
+            if muzik:
+                self.ayar = Ayar(*self.muzik_pcm[1:])
         return True
 
     def cal(self, veri: bytes, simdi: float) -> None:
@@ -388,24 +432,20 @@ class Servis:
             if self.cikis_muzik:
                 self.cikis_kapat()
         if pcm and not self.muzik and simdi - self.son_muzik >= YENIDEN:
-            self.son_muzik, self.muzik_pcm, self.muzik_kalan = simdi, pcm, b""
+            self.son_muzik, self.muzik_pcm = simdi, pcm
             self.muzik = Program(["bluealsa-cli", "open", pcm[0]], True)
 
     def muzik_cal(self, veri: bytes, simdi: float) -> None:
-        _, hiz, kanal = self.muzik_pcm
-        veri = self.muzik_kalan + veri
-        tam = len(veri) - len(veri) % (2 * kanal)
-        veri, self.muzik_kalan = veri[:tam], veri[tam:]
         if not veri or not self.cikis_ac(True):
             return
         self.son_ses = simdi
-        adim = 1024 * 2 * kanal        # çıkan parça PIPE_BUF'tan küçük: boruya yarım yazılmaz
-        for i in range(0, tam, adim):
-            self.muzik_kazanc = min(1.0, self.muzik_kazanc + 1024 / hiz / MUZIK_ACILMA)
+        for parca in self.ayar.ekle(veri, self.guc / 100):   # PIPE_BUF'tan küçük: yarım yazılmaz
+            ornek = array.array("h", parca)
+            self.muzik_tepe = max(self.muzik_tepe, max(ornek), -min(ornek))
             try:
-                os.write(self.cikis.boru.fileno(), tek_kanal(veri[i:i + adim], kanal, self.muzik_kazanc))
+                os.write(self.cikis.boru.fileno(), parca)
             except OSError:
-                return
+                pass                   # boru dolu: bu parçayı atla
 
     def komutlar(self, simdi: float) -> None:
         while len(self.gelen) >= 3:
@@ -420,6 +460,8 @@ class Servis:
                 self.cal(veri, simdi)
             elif tur == b"P":
                 self.piyasa.iste(veri == b"1")
+            elif tur == b"G" and uzunluk == 1:
+                self.guc = max(100, min(EN_COK_GUC, veri[0]))
 
     def adim(self) -> None:
         okunan = [self.dinleyici] + [x for x in (self.pc, self.kayit and self.kayit.boru,

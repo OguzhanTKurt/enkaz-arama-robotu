@@ -233,6 +233,7 @@ func (e *ekran) oku() {
 			T             string
 			Sol, Sag, Led int
 			Pi            string
+			Guc           int
 			Acik          bool
 			Ayar          json.RawMessage
 		}
@@ -263,6 +264,8 @@ func (e *ekran) oku() {
 			e.sesYolla(dinlePaketi(k.Acik))
 		case "piyasa":
 			e.sesYolla(piyasaPaketi(k.Acik))
+		case "guc": // müziği güçlendirme, geliştirici modu
+			e.sesYolla(sesPaketi('G', []byte{byte(sinirla(k.Guc, 100, 150))}))
 		case "ffplay":
 			e.ffplay = k.Acik
 			if k.Acik {
