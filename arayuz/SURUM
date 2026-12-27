@@ -1,3 +1,4 @@
-1.7.1
-Kamera ayarları önceki çalışan hâline döndürüldü. Görüntü sabitleme duruyor (G).
+1.7.2
+Kamera yayını takılırsa robot birkaç saniye içinde kendisi yeniler, yeniden başlatmak gerekmez.
+Görüntü sabitleme (G) ve sürerken daha az bulanık görüntü için yeni kamera ayarları. Kamera bu ayarlarla görüntü vermezse eski ayarlara döner.
 Bu sürüm robotu da günceller.

@@ -35,9 +35,11 @@ func (e *ekran) yayin(pi string) {
 	var a ayirici
 	a.kare = e.kareGonder()
 	tampon := make([]byte, 64<<10)
+	sure := 5 * time.Second // kamera ilk kareyi vermeden önce açılır, bu 2 saniyeyi geçebiliyor
 	for {
-		c.SetReadDeadline(time.Now().Add(2 * time.Second))
+		c.SetReadDeadline(time.Now().Add(sure))
 		n, err := c.Read(tampon)
+		sure = 2 * time.Second
 		if err != nil || e.kapandi() {
 			return
 		}
