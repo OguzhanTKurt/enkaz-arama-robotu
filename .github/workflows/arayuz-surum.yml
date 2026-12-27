@@ -4,10 +4,10 @@ name: Arayüz
 
 on:
   pull_request:
-    paths: ["arayuz/**", ".github/workflows/arayuz-surum.yml"]
+    paths: ["arayuz/**", "pi/**", "pico/main.py", ".github/workflows/arayuz-surum.yml"]
   push:
     branches: [main]
-    paths: ["arayuz/**", ".github/workflows/arayuz-surum.yml"]
+    paths: ["arayuz/**", "pi/**", "pico/main.py", ".github/workflows/arayuz-surum.yml"]
 
 permissions:
   contents: read
@@ -26,6 +26,9 @@ jobs:
         with:
           go-version-file: arayuz/go.mod
           cache-dependency-path: arayuz/go.sum
+      - name: Robot dosyalarını programın içine koy
+        shell: bash
+        run: cp ../pi/*.py ../pi/*.sh ../pico/main.py robot/
       - run: go vet .
       - run: go test -v .
 
@@ -56,6 +59,7 @@ jobs:
             echo "v$surum zaten yayında. Yeni sürüm için arayuz/SURUM'u artır."
             exit 0
           fi
+          cp ../pi/*.py ../pi/*.sh ../pico/main.py robot/
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
             go build -trimpath -ldflags "-s -w -H windowsgui" -o EnkazRobotu.exe .
           tail -n +2 SURUM > notlar.txt

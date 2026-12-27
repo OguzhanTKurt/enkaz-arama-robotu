@@ -1,0 +1,3 @@
+# Derlemeden önce kopyalanır: cp ../pi/*.py ../pi/*.sh ../pico/main.py robot/
+*
+!.gitignore

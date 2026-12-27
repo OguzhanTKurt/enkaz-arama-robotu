@@ -88,6 +88,7 @@ input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--vurgu); }
 @media (max-height: 900px) { section { padding: 9px 12px; } .tuslar { grid-template-rows: 46px 46px 34px; } aside { gap: 7px; } h2 { margin-bottom: 6px; } button.genis { padding: 4px 11px; } }
 #dGuncelle { width: min(460px, 92vw); }
 #gMetin { margin: 0 0 12px; white-space: pre-line; }
+#gSatir { margin: 0 0 8px; overflow-wrap: anywhere; } #gSatir:empty { display: none; }
 #dAyar label > #aGiris, #dAyar label > #aCikis { width: 230px; flex: none; text-overflow: ellipsis; }
 #dAyar .not { overflow-wrap: anywhere; }
 #dAyar .satir.dene { margin-top: 4px; }

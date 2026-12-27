@@ -137,6 +137,8 @@ function baglan() {
     else if (m.t === "ayar") { sakliAyar(m.ayar); ayarGeldi = true; }
     else if (m.t === "yayin") yayinGeldi(m);
     else if (m.t === "guncelleme") guncellemeAdimi(m);
+    else if (m.t === "robot") robotGeldi(m);
+    else if (m.t === "robotGuncelleme") robotAdimi(m);
     else if (m.t === "devredildi") devredildi = true;
     else if (m.t === "ffplay") { ayriPencere = m.acik; if (m.hata) bildir(m.hata); }
   };
@@ -148,7 +150,7 @@ function baglan() {
 
 const cip = (id, hal) => { $(id).className = "cip " + (hal === null ? "" : hal ? "iyi" : "kotu"); };
 const amper = (ma) => (ma < 0 ? "?" : (ma / 1000).toFixed(2) + " A");
-let volt = null;
+let volt = null, kopruOnceki = false;
 
 function motorCiz(id, v) {
   $(id + "Y").textContent = v === null ? "-" : "%" + v;
@@ -161,6 +163,7 @@ function goster() {
   // Bağlantı yokken basılı kalan tuş, bağlantı gelince robotu birden yürütmesin
   if (!kopruVar && basili.size) { basili.clear(); tuslariCiz(); }
   cip("cKopru", kopruVar);
+  if (kopruVar !== kopruOnceki) { kopruOnceki = kopruVar; if (!guncelleniyor) robotHali = null; dugmeCiz(); }
   cip("cPico", kopruVar ? picoVar : null);
   const [, failsafe, sol, sag, mv, maSol, maSag] = picoVar ? durum : [0, 0, null, null, -1, -1, -1];
   motorCiz("mSol", sol);

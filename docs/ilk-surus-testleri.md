@@ -13,7 +13,7 @@ Komutlar operatör PC'de, bu klasörün içinde çalışır. Bir test geçmeden 
 
 - **Acil durdurma:** XT60'ı çek.
 - **Bir tarafın iki tekerleği de ters dönüyorsa:** `python robot.py cevir sol` (ya da `sag`), sonra yönlere yeniden bakılır. Yalnız bir tekerlek tersse o motorun iki teli değiştirilir.
-- **Ana kod değişince:** `python robot.py yukle`. Pi tarafı değişince `python robot.py kur`.
+- **Yazılım değişince:** arayüzdeki **Güncelle** düğmesi Pi'yi de Pico'yu da yeniler. Elle: `python robot.py yukle`. Pi tarafı değişince `python robot.py kur`.
 - `cevir` ve `yukle`, Pico PC'ye takılı değilse Pi üzerinden çalışır; Pico'yu sökmek gerekmez.
 - **Dururken akım görünüyorsa:** `python robot.py teshis` motorları döndürmeden nedenini araştırır.
 - **Ses:** USB ses kartı Pi'ye takılıyken `python robot.py ses` servisi kurar, kartı ve mikrofonu dener.

@@ -144,7 +144,7 @@ async function korna(acik) {
 
 function sesNedeni() {
   if (!kopruVar && !sesDur.servis) return "Robotla bağlantı yok.";
-  if (!sesDur.servis) return "Robotta ses servisi çalışmıyor. Kurmak için: python robot.py ses";
+  if (!sesDur.servis) return "Robotta ses servisi çalışmıyor. Üstteki Güncelle düğmesi kurar.";
   if (!sesDur.kart) return "Robotta USB ses kartı görünmüyor.";
   if (sesDur.hata) return "Ses kartı hatası: " + sesDur.hata;
   if (!sesDur.mikrofon) return "Bu ses kartında mikrofon girişi yok.";

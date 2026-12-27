@@ -102,7 +102,8 @@
   <span>Görüntü <b id="fps">-</b></span>
   <span id="odak"></span>
   <span class="bosluk"></span>
-  <span>Sürüm <b id="surum">-</b></span>
+  <span>Program <b id="surum">-</b></span>
+  <span>Robot <b id="robotSurum">-</b></span>
   <span>Acil durumda robotun XT60 fişini çek</span>
 </footer>
 
@@ -135,6 +136,7 @@
 <dialog id="dGuncelle">
   <h2 id="gBaslik"></h2>
   <p id="gMetin"></p>
+  <p class="not" id="gSatir"></p>
   <div class="cubuk" id="gCubuk"><div id="gDolu"></div></div>
   <div class="satir" id="gDugmeler">
     <span class="bosluk"></span>
@@ -177,14 +179,14 @@
         <tr><td>Yanlış mikrofon ya da hoparlör</td><td>Ayarlar'dan (O) seç. Mikrofonun çubuğu konuşunca oynar, hoparlörü Dene ile dinle</td></tr>
         <tr><td>Ses çok kısık</td><td>Dinleme sesi çubuğunu sağa çek, bilgisayarın sesini aç</td></tr>
         <tr><td>Ötme, çınlama</td><td>Robot yanındayken kulaklık kullan, hoparlörün sesi mikrofona dönüyor</td></tr>
-        <tr><td>Dururken akım yüksek</td><td>0'a yakın olmalı. 0,5 A'in üstünde geziyorsa Pico'da eski kod vardır: python robot.py yukle</td></tr>
+        <tr><td>Dururken akım yüksek</td><td>0'a yakın olmalı. 0,5 A'in üstünde geziyorsa motor kartında eski kod vardır: Güncelle düğmesine bas</td></tr>
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>
       <h3>Piyasa modu</h3>
-      <p>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Müzik kısık başlar, sesi Müzik sesi çubuğundan aç. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. İlk kez kullanmadan önce bir kez: python robot.py piyasa</p>
+      <p>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Müzik kısık başlar, sesi Müzik sesi çubuğundan aç. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. Robota kurulumunu Güncelle düğmesi yapar.</p>
       <h3>Güncelleme</h3>
-      <p>Yeni sürüm çıkınca üstteki Güncelle düğmesi sarı olur. Basınca robot durur, program yeni sürümü GitHub'dan indirir ve kendini yeniler. Bilgisayarın internete bağlı olması gerekir. İnternet yoksa sürüş normal çalışır.</p>
+      <p>Güncelle düğmesi sarıysa yenilik vardır. Basınca robot durur; program yeni sürümü GitHub'dan indirir, sonra Cat6 üzerinden robotu da yeniler. Bilgisayar internete bağlı olmalı. Robot o sırada bağlı değilse program yenilenir, robot bağlanınca düğme yeniden sarı olur. İşlem yarıda kalırsa eski sürüm çalışmaya devam eder. Motor yönleri değişmez. Kurulu sürümler sağ altta yazar.</p>
       <h3>Kayıtlar</h3>
       <p>Fotoğraf ve videolar, Videolar klasöründeki "Enkaz Robotu" klasörüne kaydedilir. Dinleme açıkken başlatılan videoya robotun sesi de girer.</p>
     </div>

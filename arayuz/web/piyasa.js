@@ -5,7 +5,7 @@ const piyasaYolla = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON
 
 function piyasaNedeni(p) {
   if (!sesDur.servis) return "Robotla bağlantı yok.";
-  if (!p?.kurulu) return "Robotta kurulu değil. Kurmak için: python robot.py piyasa";
+  if (!p?.kurulu) return "Robotta kurulu değil. Üstteki Güncelle düğmesi kurar.";
   if (p.hata) return "Hata: " + p.hata;
   if (!sesDur.cikis) return "Robotta ses kartı görünmüyor.";
   if (!p.acik) return p.hazir ? "Kapanıyor..." : "";
