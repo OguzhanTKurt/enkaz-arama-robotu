@@ -38,7 +38,10 @@ SAG_TARAF = (8, 9, 10, SAG_YON)
 
 INA_SOL = 0x40
 INA_SAG = 0x41            # A0 köprülü
-INA_AYAR = b"\x3E\xEF"    # 32 V, 320 mV, 32 örnek ortalaması, sürekli ölçüm
+# 32 V, 320 mV, ortalamasız sürekli ölçüm (açılış ayarı). Kartın kendi ortalaması (3EEF) ve
+# 400 kHz I2C birlikteyken sürücüler kapalıyken bile 2 A okundu; ortalama burada alınır.
+INA_AYAR = b"\x39\x9F"
+I2C_HZ = 100000
 INA_YENIDEN_MS = 2000     # cevap vermeyen sensörü yeniden deneme aralığı
 
 stby = Pin(14, Pin.OUT, value=0)
@@ -80,8 +83,19 @@ class Ina219:
         self.hazir = False
         self.son_deneme = time.ticks_add(time.ticks_ms(), -INA_YENIDEN_MS)
         self.mv = self.ma = -1
+        self.toplam = self.sayi = 0        # son durum bilgisinden beri okunan akımlar
 
-    def oku(self):
+    def oku16(self, yazmac):
+        veri = self.i2c.readfrom_mem(self.adres, yazmac, 2)
+        return veri[0] << 8 | veri[1]
+
+    def yok(self):
+        self.hazir = False
+        self.mv = self.ma = -1
+        self.toplam = self.sayi = 0
+
+    def ornekle(self):
+        """Bir akım örneği alır (100 kHz'de ~0,5 ms)."""
         simdi = time.ticks_ms()
         if not self.hazir and time.ticks_diff(simdi, self.son_deneme) < INA_YENIDEN_MS:
             return
@@ -91,17 +105,24 @@ class Ina219:
                 self.i2c.writeto_mem(self.adres, 0x00, INA_AYAR)
                 self.hazir = True
                 return                     # ilk ölçüm bir sonraki turda hazır
-            sont = self.i2c.readfrom_mem(self.adres, 0x01, 2)
-            bara = self.i2c.readfrom_mem(self.adres, 0x02, 2)
+            ham = self.oku16(0x01)
         except OSError:
-            self.hazir = False
-            self.mv = self.ma = -1
+            self.yok()
             return
-        ham = sont[0] << 8 | sont[1]
-        if ham > 32767:
-            ham -= 65536
-        self.ma = abs(ham) // 10           # 10 uV / 0,1 ohm = 0,1 mA
-        self.mv = ((bara[0] << 8 | bara[1]) >> 3) * 4
+        self.toplam += ham - 65536 if ham > 32767 else ham
+        self.sayi += 1
+
+    def ozetle(self):
+        """Gerilimi okur, biriken örneklerin ortalamasını akım olarak yazar."""
+        if not self.sayi:
+            return
+        try:
+            self.mv = (self.oku16(0x02) >> 3) * 4
+        except OSError:
+            self.yok()
+            return
+        self.ma = abs(self.toplam) // (self.sayi * 10)   # 10 uV / 0,1 ohm = 0,1 mA
+        self.toplam = self.sayi = 0
 
 
 def saglama(veri):
@@ -182,9 +203,10 @@ def calis():
     sol_taraf = Taraf(*SOL_TARAF)
     sag_taraf = Taraf(*SAG_TARAF)
     # timeout: arızalı I2C hattı sürüş döngüsünü en fazla birkaç ms bekletsin
-    i2c = I2C(0, sda=Pin(16), scl=Pin(17), freq=400000, timeout=2000)
+    i2c = I2C(0, sda=Pin(16), scl=Pin(17), freq=I2C_HZ, timeout=2000)
     ina_sol = Ina219(i2c, INA_SOL)
     ina_sag = Ina219(i2c, INA_SAG)
+    ina_sira = [ina_sol, ina_sag]
     far = pwm_ac(15, 1000)
 
     hedef_sol = hedef_sag = sol = sag = 0
@@ -222,10 +244,13 @@ def calis():
             stby.value(1)
         kart_led.value(0 if failsafe else 1)
 
+        ina_sira[0].ornekle()              # her turda tek sensör, döngü uzamasın
+        ina_sira.reverse()
+
         if soran and time.ticks_diff(basla, son_telemetri) >= TELEMETRI_MS:
             son_telemetri = basla
-            ina_sol.oku()
-            ina_sag.oku()
+            ina_sol.ozetle()
+            ina_sag.ozetle()
             govde = "T,%d,%d,%d,%d,%d,%d" % (
                 failsafe, sol, sag, max(ina_sol.mv, ina_sag.mv), ina_sol.ma, ina_sag.ma)
             soran.yaz(paketle(govde))

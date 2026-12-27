@@ -8,8 +8,7 @@ from machine import I2C, Pin, PWM
 
 AKIM_SINIRI = 2.2         # A
 SONT = 0.1                # ohm
-SURUS_AYARI = b"\x3E\xEF"  # main.py'nin kullandığı ölçüm ayarı
-TEST4_AYARI = b"\x39\x9F"  # INA219'un açılış ayarı (test 4 bunu kullanır)
+SURUS_AYARI = b"\x39\x9F"  # main.py'nin kullandığı ölçüm ayarı
 
 stby = Pin(14, Pin.OUT, value=0)
 pwmler = []
@@ -75,7 +74,7 @@ def durum(ad, acik, sol, sag, i2c):
     return sonuc
 
 
-def yorum(i, kapali, serbest, tek, fren, fren2, test4):
+def yorum(i, kapali, serbest, tek, fren, fren2):
     """i: 0 sol, 2 sağ. tek: yalnız bu tarafın frende olduğu ölçüm."""
     if abs(kapali[i]) > 0.1:
         return "sürücü KAPALIYKEN bile akım okunuyor (%+.2f A)" % kapali[i]
@@ -97,15 +96,13 @@ def yorum(i, kapali, serbest, tek, fren, fren2, test4):
     else:
         sonuc = "ÖLÇÜM HATASI gibi"
     metin = "yalnız frende %+.2f A, gerilim farkı %.2f V: %s" % (akim, dusus, sonuc)
-    if abs(test4[i]) < 0.1:
-        metin += "; test 4'ün ölçüm ayarıyla kayboluyor"
     if abs(fren2[i]) < 0.1:
         metin += "; öbür fren yönteminde akım yok"
     return metin
 
 
 def teshis():
-    i2c = hat(400000, SURUS_AYARI)
+    i2c = hat(100000, SURUS_AYARI)
     kapali = durum("1) Sürücüler kapalı", 0, (0, 0), (0, 0), i2c)
     if kapali[1] < 9 or kapali[3] < 9:
         print("SONUÇ: bir tarafa batarya gelmiyor, XT60 ve XT30'lara bak.")
@@ -115,11 +112,9 @@ def teshis():
     tek_sag = durum("4) Yalnız sağ frende", 1, (0, 0), (1, 1), i2c)
     fren = durum("5) İkisi de frende (sürüş kodunun duruşu)", 1, (1, 1), (1, 1), i2c)
     fren2 = durum("6) Öbür fren yöntemi (PWM 0)", 1, (1, 0), (1, 0), i2c)
-    i2c = hat(100000, TEST4_AYARI)
-    test4 = durum("7) 5'in aynısı, test 4'ün ölçüm ayarıyla", 1, (1, 1), (1, 1), i2c)
     print("SONUÇ")
     for taraf, i, tek in (("Sol", 0, tek_sol), ("Sağ", 2, tek_sag)):
-        print("  %s: %s" % (taraf, yorum(i, kapali, serbest, tek, fren, fren2, test4)))
+        print("  %s: %s" % (taraf, yorum(i, kapali, serbest, tek, fren, fren2)))
 
 
 try:
