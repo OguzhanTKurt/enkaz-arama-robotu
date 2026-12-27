@@ -39,7 +39,9 @@ EK_ARG=(--exposure "$POZLAMA" --denoise "$DENOISE")
 [ -n "$SENSOR_MOD" ] && EK_ARG+=(--mode "$SENSOR_MOD")
 [ "${SHUTTER:-0}" -gt 0 ] 2>/dev/null && EK_ARG+=(--shutter "$SHUTTER")
 
+hizli_cikis=0
 while true; do
+  basla=$SECONDS
   echo "Bekleniyor: tcp://0.0.0.0:${PORT}  (${GENISLIK}x${YUKSEKLIK} @ ${FPS} fps, ${BITRATE} bit/s, pozlama=${POZLAMA})"
   rpicam-vid -t 0 -n \
     --width "$GENISLIK" --height "$YUKSEKLIK" --framerate "$FPS" \
@@ -58,6 +60,12 @@ while true; do
     onceki=$simdi
   done
   wait "$yayin" 2>/dev/null
+  # Kamera ya da rpicam-vid bu görüntü ayarlarını kabul etmiyorsa görüntüsüz kalma
+  if [ $((SECONDS - basla)) -lt 3 ]; then hizli_cikis=$((hizli_cikis + 1)); else hizli_cikis=0; fi
+  if [ "$hizli_cikis" -ge 3 ] && [ ${#EK_ARG[@]} -gt 0 ]; then
+    echo "Yayın üst üste hemen kapandı, görüntü ayarları olmadan deneniyor"
+    EK_ARG=()
+  fi
   echo "İzleyici ayrıldı, yeniden bekleniyor..."
   sleep 1
 done
