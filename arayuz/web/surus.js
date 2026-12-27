@@ -7,7 +7,7 @@ const GONDERME_MS = 50;
 
 const ayar = Object.assign(
   { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
-    dinleSes: 100, hopSes: 80, hopVar: false, giris: null, cikis: null, zaman: 0 },
+    dinleSes: 100, hopSes: 80, hopVar: false, gelistirici: false, guc: 100, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
 let ayarSayaci = 0, ayarGeldi = false;
@@ -315,6 +315,7 @@ function ayarAc() {
   dur(); konus(false); korna(false);
   $("aPi").value = ayar.pi || "192.168.50.2";
   $("aHiz").value = ayar.hiz; $("aDonus").value = ayar.donus; $("aVolt").value = ayar.volt;
+  $("aGelistirici").checked = ayar.gelistirici;
   $("aCevir").checked = ayar.cevir; $("aCizgi").checked = ayar.cizgi;
   $("dAyar").returnValue = "";
   $("dAyar").showModal();
@@ -327,8 +328,10 @@ function ayarUygula() {
 $("dAyar").addEventListener("close", () => {
   if ($("dAyar").returnValue !== "kaydet") return;
   Object.assign(ayar, { pi: $("aPi").value.trim(), hiz: +$("aHiz").value, donus: +$("aDonus").value,
-    volt: +$("aVolt").value || 9.9, cevir: $("aCevir").checked, cizgi: $("aCizgi").checked });
-  sesAyarKaydet(); ayarYaz(); ayarUygula();
+    volt: +$("aVolt").value || 9.9, cevir: $("aCevir").checked, cizgi: $("aCizgi").checked,
+    gelistirici: $("aGelistirici").checked });
+  if (!ayar.gelistirici) ayar.guc = 100;
+  sesAyarKaydet(); ayarYaz(); ayarUygula(); piyasaCiz();
   ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: "pi", pi: ayar.pi }));
   bildir("Ayarlar kaydedildi.");
 });

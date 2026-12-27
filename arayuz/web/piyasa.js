@@ -11,7 +11,8 @@ function piyasaNedeni(p) {
   if (!p.acik) return p.hazir ? "Kapanıyor..." : "";
   if (!p.hazir) return "Açılıyor...";
   if (p.calan) return `Müziği robotta başka bir program çalıyor (${p.calan}).`;
-  if (p.telefon) return "Bağlı: " + p.telefon + ". Sesi telefondan ayarla.";
+  if (p.telefon) return "Bağlı: " + p.telefon + (p.telefonSes == null ? "."
+    : `. Telefonun sesi %${p.telefonSes}, hoparlöre giden %${p.cikan}.`);
   return "Telefonun Bluetooth ayarından Enkaz Robotu'nu seç.";
 }
 
@@ -22,6 +23,16 @@ function piyasaCiz() {
   $("piyasaHal").textContent = !p?.kurulu ? "" : !p.acik ? "kapalı" : p.telefon ? "bağlı" : "açık";
   $("piyasaHal").classList.toggle("iyiYazi", !!p?.telefon);
   $("piyasaNot").textContent = piyasaNedeni(p);
+  $("gucAlani").hidden = !ayar.gelistirici;
+  $("guc").value = ayar.guc;
+  $("gucY").textContent = "%" + ayar.guc;
+}
+
+// Robot saniyede bir durumunu yollar. Yeniden başladıysa ya da ayar değiştiyse tekrar söylenir.
+function piyasaDurumu() {
+  const p = sesDur.piyasa;
+  if (p?.guc && p.guc !== ayar.guc) piyasaYolla({ t: "guc", guc: ayar.guc });
+  piyasaCiz();
 }
 
 $("bPiyasa").addEventListener("click", () => {
@@ -29,6 +40,12 @@ $("bPiyasa").addEventListener("click", () => {
   if (!p) return;
   p.acik = !p.acik;
   piyasaYolla({ t: "piyasa", acik: p.acik });
+  piyasaCiz();
+});
+$("guc").addEventListener("input", () => {
+  ayar.guc = +$("guc").value;
+  ayarYaz();
+  piyasaYolla({ t: "guc", guc: ayar.guc });
   piyasaCiz();
 });
 piyasaCiz();

@@ -91,6 +91,10 @@
     <section>
       <h2>Piyasa modu <em id="piyasaHal"></em></h2>
       <button id="bPiyasa" class="genis">Telefondan müzik</button>
+      <div id="gucAlani" hidden>
+        <label class="not">Güçlendirme <b id="gucY"></b><input type="range" id="guc" min="100" max="150" step="5"></label>
+        <p class="not">Cızırdarsa ya da robot kapanırsa kıs. Hoparlör 3 W, amfi Pi'nin USB'sinden besleniyor.</p>
+      </div>
       <p class="not" id="piyasaNot"></p>
     </section>
   </aside>
@@ -116,6 +120,7 @@
     <label>Görüntüyü 180° çevir<input id="aCevir" type="checkbox"></label>
     <label>Nişan ve yol çizgileri<input id="aCizgi" type="checkbox"></label>
     <p class="not">Yol çizgileri göz kararıdır, mesafe ölçmez.</p>
+    <label>Geliştirici modu (müziği %100'ün üstüne çıkarma)<input id="aGelistirici" type="checkbox"></label>
     <h3>Bu bilgisayarın sesi</h3>
     <label>Mikrofon (T ile konuşurken)<select id="aGiris"></select></label>
     <div class="cubuk"><div id="aSeviye"></div></div>
@@ -183,7 +188,7 @@
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>
       <h3>Piyasa modu</h3>
-      <p>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Sesi telefonun ses tuşlarıyla ayarla, robot müziği kısmaz. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. Robota kurulumunu Güncelle düğmesi yapar.</p>
+      <p>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Sesi telefonun ses tuşlarıyla ayarla, robot müziği kısmaz. Yetmezse Ayarlar'dan (O) Geliştirici modunu aç: müzik %150'ye kadar güçlenir. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. Robota kurulumunu Güncelle düğmesi yapar.</p>
       <h3>Güncelleme</h3>
       <p>Güncelle düğmesi sarıysa yenilik vardır. Basınca robot durur; program yeni sürümü GitHub'dan indirir, sonra Cat6 üzerinden robotu da yeniler. Bilgisayar internete bağlı olmalı. Robot o sırada bağlı değilse program yenilenir, robot bağlanınca düğme yeniden sarı olur. İşlem yarıda kalırsa eski sürüm çalışmaya devam eder. Motor yönleri değişmez. Kurulu sürümler sağ altta yazar.</p>
       <h3>Kayıtlar</h3>
