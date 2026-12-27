@@ -195,8 +195,16 @@ def make_tub():
     # üstte iki raydaki delikten geçen kelepçe kartın üst kenarını kilitler.
     for sgn in (-1, 1):
         add.append(bx(CAM_BX0 - 2.0, IX + 0.5, min(sgn * 11.7, sgn * 14.2), max(sgn * 11.7, sgn * 14.2), 0.5, CAM_TOP + 4.3))
-        g = (bx(CAM_BX0 - 0.15, CAM_BX0 + 1.15, min(sgn * 11.7 - sgn * 1, sgn * 12.9), max(sgn * 11.7 - sgn * 1, sgn * 12.9),
-                      CAM_BOT - 0.1, CAM_TOP + 10))                               # oluk 1,3 x 1,2 derin
+        # oluk: üstte geniş (1,3 x kenar payı 0,4) -> rahat girer; altta 6 mm boyunca daralır (1,05 x pay 0,1) -> kart sıkışır
+        # (rev3g baskısında kart çok boşta kaldı, önceki baskıda aynı 1,3 sıkıydı: yazıcı farkı ±0,2-0,3, Oğuzhan 27 Ara)
+        def _rect(x0, x1, ya, yb, z):
+            return cq.Wire.makePolygon([cq.Vector(x0, ya, z), cq.Vector(x1, ya, z), cq.Vector(x1, yb, z), cq.Vector(x0, yb, z)], close=True)
+        yi = sgn * (11.7 - 1)
+        def _yy(yo): return sorted((yi, sgn * yo))
+        zn, zw = CAM_BOT + 3.0, CAM_BOT + 9.0
+        g = bx(CAM_BX0 - 0.15, CAM_BX0 + 1.15, *_yy(12.9), zw - 0.01, CAM_TOP + 10)
+        g = g.fuse(cq.Solid.makeLoft([_rect(CAM_BX0 - 0.025, CAM_BX0 + 1.025, *_yy(12.6), zn), _rect(CAM_BX0 - 0.15, CAM_BX0 + 1.15, *_yy(12.9), zw)], True))
+        g = g.fuse(bx(CAM_BX0 - 0.025, CAM_BX0 + 1.025, *_yy(12.6), CAM_BOT - 0.1, zn + 0.01))
         cut.append(g.fuse(bx(CAM_BX0 - 0.8, CAM_BX0 + 1.8, min(sgn * 11, sgn * 16), max(sgn * 11, sgn * 16),
                       CAM_TOP + 0.8, CAM_TOP + 2.4)))                             # kelepçe deliği (y yönünde)
 
