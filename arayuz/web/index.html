@@ -89,6 +89,8 @@
       <button class="genis" id="bDinle" disabled>Ortamı dinle <kbd>M</kbd></button>
       <div class="cubuk ince" id="sesCubuk"><div id="sesDolu"></div></div>
       <label class="not">Dinleme sesi<input type="range" id="dinleSes" min="0" max="400" step="10"></label>
+      <p class="not">Yankı ve gürültü engelle <kbd>N</kbd></p>
+      <div class="kademe" id="gelenTemiz"></div>
       <button class="genis" id="bKonus" disabled>Konuş (basılı tut) <kbd>T</kbd></button>
       <button class="genis" id="bKorna" disabled>Korna (basılı tut) <kbd>K</kbd></button>
       <label class="not">Hoparlör sesi<input type="range" id="hopSes" min="0" max="100" step="5"></label>
@@ -137,6 +139,7 @@
     <label>Mikrofon (T ile konuşurken)<select id="aGiris"></select></label>
     <div class="cubuk"><div id="aSeviye"></div></div>
     <p class="not" id="aMikNot"></p>
+    <label>Giden seste yankı ve gürültü engelleme<select id="aGiden"><option value="0">hiç</option><option value="1">az</option><option value="2">çok</option></select></label>
     <button type="button" id="bIzin" hidden>Mikrofona izin ver</button>
     <label>Hoparlör (robotu dinlerken)<select id="aCikis"></select></label>
     <div class="satir dene"><button type="button" id="bDene">Dene</button><p class="not" id="aHopNot"></p></div>
@@ -196,10 +199,13 @@
         <tr><td><kbd>L</kbd></td><td>Işığı aç, kapat</td></tr>
         <tr><td><kbd>G</kbd></td><td>Görüntü sabitlemeyi (titreşim azaltma) aç, kapat. Gücünü soldaki çubuk ayarlar: arttıkça görüntü yakınlaşır, dönerken biraz geç kayar</td></tr>
         <tr><td><kbd>M</kbd></td><td>Robotun mikrofonunu dinle, kapat</td></tr>
+        <tr><td><kbd>N</kbd></td><td>Robottan gelen seste yankı ve gürültü engelleme: Hiç, Az, Çok</td></tr>
         <tr><td><kbd>T</kbd> <kbd>K</kbd></td><td>Basılı tut: konuş, korna çal. Robotta hoparlör takılı olmalı</td></tr>
         <tr><td><kbd>P</kbd> <kbd>R</kbd></td><td>Fotoğraf çek, video kaydını başlat ya da bitir</td></tr>
         <tr><td><kbd>F</kbd> <kbd>O</kbd> <kbd>H</kbd></td><td>Tam ekran, ayarlar, kılavuz</td></tr>
       </table>
+      <h3>Yankı ve gürültü engelleme</h3>
+      <p><b>Az</b> yankıyı keser, motor sesini ve cızırtıyı kısar. <b>Çok</b> konuşma dışındaki her şeyi siler. <b>Hiç</b> sesi olduğu gibi verir. Enkazda ses ararken robotu durdur ve <b>Hiç</b>'i seç: zayıf bir tıklama gürültü sanılıp silinebilir. Seçim, dinlerken çekilen videonun sesine de işler. Senin sesin için ayrı seçenek Ayarlar'da (O).</p>
       <h3>Robot kendiliğinden ne zaman durur?</h3>
       <p>Tuşu bırakınca, başka bir pencereye geçince, bu pencere kapanınca ve Cat6 kopunca.</p>
       <h3>Bir şey çalışmıyorsa</h3>
@@ -210,7 +216,7 @@
         <tr><td>Ses "kart yok"</td><td>USB ses kartı Pi'ye takılı mı? Sürüş ve kamera sessiz de çalışır</td></tr>
         <tr><td>Yanlış mikrofon ya da hoparlör</td><td>Ayarlar'dan (O) seç. Mikrofonun çubuğu konuşunca oynar, hoparlörü Dene ile dinle</td></tr>
         <tr><td>Ses çok kısık</td><td>Dinleme sesi çubuğunu sağa çek, bilgisayarın sesini aç</td></tr>
-        <tr><td>Ötme, çınlama</td><td>Robot yanındayken kulaklık kullan, hoparlörün sesi mikrofona dönüyor</td></tr>
+        <tr><td>Ötme, çınlama</td><td>Yankı ve gürültü engellemeyi Az ya da Çok yap (N). Sürerse sesi kıs ya da kulaklık kullan</td></tr>
         <tr><td>Dururken akım yüksek</td><td>0'a yakın olmalı. 0,5 A'in üstünde geziyorsa motor kartında eski kod vardır: Güncelle düğmesine bas</td></tr>
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>

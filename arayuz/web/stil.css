@@ -42,6 +42,7 @@ input[type=range] { width: 100%; accent-color: var(--vurgu); margin: 10px 0 0; }
 .tus.basili { background: var(--vurgu); color: #1d1400; } .tus.basili i { color: inherit; }
 .tus.dur.basili { background: var(--kotu); }
 .kademe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.kademe#gelenTemiz { grid-template-columns: repeat(3, 1fr); margin: 6px 0 8px; }
 .kademe button { padding: 7px 0; font-variant-numeric: tabular-nums; }
 .kademe button.secili { background: var(--vurgu); color: #1d1400; font-weight: 600; }
 .cubuk { height: 10px; border-radius: 5px; background: #0f1215; overflow: hidden; }

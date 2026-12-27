@@ -7,7 +7,8 @@ const TURLER = {
   giris: { tur: "audioinput", ad: "mikrofon", secim: "aGiris" },
   cikis: { tur: "audiooutput", ad: "hoparlör", secim: "aCikis" },
 };
-const MIKROFON_AYARI = { channelCount: 2, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+// Yankı ve gürültüyü ses-isle.js engeller; tarayıcınınki kapalı ki "Hiç" gerçekten ham ses olsun
+const MIKROFON_AYARI = { channelCount: 2, echoCancellation: false, noiseSuppression: false, autoGainControl: true };
 let aygitlar = [];                              // boşsa tarayıcı daha izin vermemiş demektir
 const eksik = { giris: false, cikis: false };   // seçili aygıt takılı değil
 
@@ -132,6 +133,7 @@ async function denemeAc() {
 async function sesAyarAc() {
   await aygitlariOku();
   for (const yon of Object.keys(TURLER)) listeCiz(yon, ayar[yon]);
+  $("aGiden").value = ayar.gidenTemiz;
   $("aHopNot").textContent = "";
   const izinli = aygitlar.length > 0;
   $("bIzin").hidden = izinli;
@@ -174,6 +176,8 @@ function sesAyarKaydet() {
   const eski = JSON.stringify(ayar.giris);
   ayar.giris = secilen("giris");
   ayar.cikis = secilen("cikis");
+  ayar.gidenTemiz = +$("aGiden").value;
+  temizUygula();
   for (const yon of Object.keys(TURLER)) eksik[yon] = !!ayar[yon] && !aygitBul(yon, ayar[yon]);
   if (JSON.stringify(ayar.giris) !== eski) mikrofonYenile();
   ortamCikisi();

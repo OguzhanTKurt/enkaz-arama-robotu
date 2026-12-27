@@ -134,3 +134,4 @@ Yeni sürüm yayımlamak için `arayuz/SURUM` dosyasındaki numara artırılır 
 
 Öneri ve hata bildirimleri için [issue](../../issues) açabilirsiniz; katkı kuralları [`CONTRIBUTING.md`](CONTRIBUTING.md) dosyasında.
 Proje [MIT lisansı](LICENSE) ile açık kaynaktır.
+Gürültü azaltmada kullanılan `gtcrn.wasm` başkalarının açık kaynak işidir, lisansları [gtcrn-lisans.txt](arayuz/web/gtcrn-lisans.txt) dosyasındadır.

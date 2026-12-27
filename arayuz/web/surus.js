@@ -7,7 +7,7 @@ const GONDERME_MS = 50;
 
 const ayar = Object.assign(
   { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, sabitle: true, sabitGuc: EIS_GUC, cizgi: false, parlaklik: 100,
-    dinleSes: 100, hopSes: 80, hopVar: false, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
+    dinleSes: 100, hopSes: 80, hopVar: false, gelenTemiz: 1, gidenTemiz: 1, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
 let ayarSayaci = 0, ayarGeldi = false;
@@ -89,7 +89,7 @@ addEventListener("keydown", (e) => {
   const kademe = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (kademe) return hizSec(KADEMELER[kademe[1] - 1]);
   ({ KeyL: isikDegistir, KeyG: sabitleDegistir, KeyP: foto, KeyR: video, KeyF: tamEkran,
-     KeyO: ayarAc, KeyH: kilavuzAc, KeyM: dinleDegistir })[e.code]?.();
+     KeyO: ayarAc, KeyH: kilavuzAc, KeyM: dinleDegistir, KeyN: gelenTemizDegistir })[e.code]?.();
 });
 addEventListener("keyup", (e) => {
   if (e.code === "Space") { $("tDur").classList.remove("basili"); if (!pencereAcik()) e.preventDefault(); }
