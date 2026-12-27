@@ -1,3 +1,4 @@
-1.1.2
-Konuşurken mikrofonun yalnız sağından ya da yalnız solundan gelen ses de robota gidiyor.
-Tek taraftan gelen sesin kısık kalması azaltıldı.
+1.2.0
+Ayarlar'a mikrofon ve hoparlör seçimi eklendi. Mikrofonun düzeyi çubukta görünür, hoparlör Dene ile duyulur.
+Seçili aygıt çıkarılırsa ses varsayılandan sürer ve ekranda yazar.
+Ayarlar artık programda da saklanıyor.

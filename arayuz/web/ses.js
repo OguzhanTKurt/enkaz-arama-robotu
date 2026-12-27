@@ -9,6 +9,9 @@ function ortamKur() {
   ortamSozu ??= (async () => {
     const c = new AudioContext({ sampleRate: 16000, latencyHint: "interactive" });
     await c.audioWorklet.addModule("ses-isle.js");
+    c.onerror = () => setTimeout(ortamCikisi, 1000);     // çalan hoparlör çıkarıldı
+    if (!aygitlar.length) await aygitlariOku();
+    await cikisUygula(c, ayar.cikis).catch(() => bildir("Seçili hoparlör açılamadı, varsayılan kullanılıyor."));
     const calar = new AudioWorkletNode(c, "calar", { numberOfInputs: 0, outputChannelCount: [1] });
     const dinleKazanc = c.createGain(), sinir = c.createDynamicsCompressor(), kayit = c.createMediaStreamDestination();
     const suzgec = new BiquadFilterNode(c, { type: "highpass", frequency: 80 });   // sabit kayma ve uğultu
@@ -89,17 +92,39 @@ async function konus(acik) {
   if (!o) return;
   if (!mikrofon) {
     try {
-      mikrofon = await navigator.mediaDevices.getUserMedia(
-        { audio: { channelCount: 2, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      o.c.createMediaStreamSource(mikrofon).connect(o.mikKazanc);
-    } catch (h) {
-      return bildir(h.name === "NotFoundError" ? "Bilgisayarda mikrofon bulunamadı."
-        : "Bilgisayarın mikrofonuna izin verilmedi.");
-    }
+      if (!aygitlar.length) await aygitlariOku();
+      const akis = await mikrofonIste(ayar.giris);
+      if (mikrofon) akis.getTracks().forEach((t) => t.stop());   // bu arada başka basış açmış
+      else {
+        const dugum = o.c.createMediaStreamSource(akis);
+        dugum.connect(o.mikKazanc);
+        mikrofon = { akis, dugum };
+        akis.getAudioTracks()[0].onended = async () => {      // aygıt çıkarıldı
+          await aygitlariOku();
+          mikrofonYenile();
+        };
+        if (!aygitlar.length) {                                  // izin yeni verildi, seçili olan şimdi bulunabilir
+          await aygitlarDegisti();
+          if (aygitBul("giris", ayar.giris)) mikrofonYenile();
+        }
+      }
+    } catch (h) { return bildir(mikrofonHatasi(h)); }
   }
   if (!konusIstek) return bildir("Mikrofon hazır, konuşmak için T'ye basılı tut.");
   hoparlorUyar();
   konusuyor = true; kazancUygula(); sesCiz();
+}
+
+// Açık mikrofonu bırakır; konuşuluyorsa seçili olanla ya da varsayılanla hemen sürdürür
+function mikrofonYenile() {
+  if (mikrofon) {
+    mikrofon.dugum.disconnect();
+    for (const t of mikrofon.akis.getTracks()) { t.onended = null; t.stop(); }
+    mikrofon = null;
+  }
+  if (!konusIstek) return;
+  konusuyor = false; kazancUygula(); sesCiz();
+  konus(true);
 }
 
 let kornaIstek = false;
@@ -142,7 +167,9 @@ function sesCiz() {
   $("sesHal").textContent = !s.servis ? "bağlı değil" : !s.kart ? "kart yok" : s.hata ? "hata"
     : konusuyor ? "konuşuyorsun" : kornaCaliyor ? "korna" : dinliyor ? "dinleniyor" : "hazır";
   $("sesHal").classList.toggle("iyiYazi", !!s.kart && !s.hata);
-  $("sesNot").textContent = sesNedeni() || (ayar.hopVar ? "" : "Hoparlör yokken konuş ve korna duyulmaz.");
+  $("sesNot").textContent = sesNedeni()
+    || (eksik.cikis ? "Seçili hoparlör takılı değil, ses varsayılandan çıkıyor." : "")
+    || (eksik.giris ? "Seçili mikrofon takılı değil, varsayılan kullanılıyor." : "") || (ayar.hopVar ? "" : "Hoparlör yokken konuş ve korna duyulmaz.");
 }
 
 for (const [id, is_] of [["bKonus", konus], ["bKorna", korna]]) {

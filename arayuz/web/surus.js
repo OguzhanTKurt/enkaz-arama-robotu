@@ -7,9 +7,23 @@ const GONDERME_MS = 50;
 
 const ayar = Object.assign(
   { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
-    dinleSes: 100, hopSes: 80, hopVar: false },
+    dinleSes: 100, hopSes: 80, hopVar: false, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
-const ayarYaz = () => localStorage.setItem("ayar", JSON.stringify(ayar));
+// Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
+let ayarSayaci = 0, ayarGeldi = false;
+function ayarYaz() {
+  ayar.zaman = Date.now();
+  localStorage.setItem("ayar", JSON.stringify(ayar));
+  clearTimeout(ayarSayaci);
+  ayarSayaci = setTimeout(ayarYolla, 300);
+}
+const ayarYolla = () => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: "ayar", ayar }));
+function sakliAyar(a) {
+  if ((a?.zaman ?? 0) <= ayar.zaman) return ayar.zaman ? ayarYolla() : null;
+  if (ayarGeldi) return;                       // yalnız açılışta yenile, sürerken değil
+  localStorage.setItem("ayar", JSON.stringify(a));
+  location.reload();
+}
 
 const basili = new Set();
 let hiz = ayar.hiz, isikAcik = false, ws = null, durum = null, kopruVar = false, devredildi = false;
@@ -120,6 +134,7 @@ function baglan() {
     else if (m.t === "kodek") kodekKur(m.k);
     else if (m.t === "ses") sesDurumu(m);
     else if (m.t === "surum") surumGeldi(m.surum);
+    else if (m.t === "ayar") { sakliAyar(m.ayar); ayarGeldi = true; }
     else if (m.t === "yayin") yayinGeldi(m);
     else if (m.t === "guncelleme") guncellemeAdimi(m);
     else if (m.t === "devredildi") devredildi = true;
@@ -300,6 +315,7 @@ function ayarAc() {
   $("aCevir").checked = ayar.cevir; $("aCizgi").checked = ayar.cizgi;
   $("dAyar").returnValue = "";
   $("dAyar").showModal();
+  sesAyarAc();
 }
 function ayarUygula() {
   document.body.classList.toggle("cevir", ayar.cevir);
@@ -309,7 +325,7 @@ $("dAyar").addEventListener("close", () => {
   if ($("dAyar").returnValue !== "kaydet") return;
   Object.assign(ayar, { pi: $("aPi").value.trim(), hiz: +$("aHiz").value, donus: +$("aDonus").value,
     volt: +$("aVolt").value || 9.9, cevir: $("aCevir").checked, cizgi: $("aCizgi").checked });
-  ayarYaz(); ayarUygula();
+  sesAyarKaydet(); ayarYaz(); ayarUygula();
   ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: "pi", pi: ayar.pi }));
   bildir("Ayarlar kaydedildi.");
 });

@@ -79,7 +79,7 @@ dialog h2 { font-size: 19px; margin-bottom: 14px; } dialog h3 { font-size: 15px;
 .metin p, .metin ol { margin: 0; } .metin ol { padding-left: 20px; }
 td { padding: 4px 14px 4px 0; vertical-align: top; } td:first-child { white-space: nowrap; }
 .metin:focus-visible { outline: none; }
-#dAyar { width: min(500px, 92vw); }
+#dAyar { width: min(520px, 92vw); }
 #dAyar label { display: flex; justify-content: space-between; align-items: center; min-height: 42px; }
 #dAyar label > :not([type=checkbox]) { width: 150px; }
 input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--vurgu); }
@@ -88,3 +88,7 @@ input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--vurgu); }
 @media (max-height: 800px) { section { padding: 9px 12px; } .tuslar { grid-template-rows: 46px 46px 34px; } aside { gap: 7px; } h2 { margin-bottom: 6px; } button.genis { padding: 4px 11px; } }
 #dGuncelle { width: min(460px, 92vw); }
 #gMetin { margin: 0 0 12px; white-space: pre-line; }
+#dAyar label > #aGiris, #dAyar label > #aCikis { width: 230px; flex: none; text-overflow: ellipsis; }
+#dAyar .not { overflow-wrap: anywhere; }
+#dAyar .satir.dene { margin-top: 4px; }
+#bIzin { margin: 6px 0; }

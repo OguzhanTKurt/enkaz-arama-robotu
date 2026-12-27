@@ -152,6 +152,7 @@ func (s *sunucu) wsAc(w http.ResponseWriter, r *http.Request) {
 		eski.kapat()
 	}
 	e.json(map[string]any{"t": "surum", "surum": surum})
+	e.json(map[string]any{"t": "ayar", "ayar": ayarOku()})
 	if hata != "" {
 		e.json(map[string]any{"t": "guncelleme", "hata": hata})
 	}
@@ -168,6 +169,33 @@ func (s *sunucu) wsAc(w http.ResponseWriter, r *http.Request) {
 	}
 	s.sonEkran = time.Now()
 	s.mu.Unlock()
+}
+
+// Ekranın ayarları. Tarayıcı bunları adrese göre saklar; port değişince kaybolmasın.
+func ayarYolu() string {
+	klasor, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(klasor, "EnkazRobotu", "ayar.json")
+}
+
+func ayarOku() json.RawMessage {
+	if b, err := os.ReadFile(ayarYolu()); err == nil && json.Valid(b) {
+		return b
+	}
+	return json.RawMessage("null")
+}
+
+func ayarSakla(b json.RawMessage) {
+	yol := ayarYolu()
+	if yol == "" || len(b) == 0 {
+		return
+	}
+	os.MkdirAll(filepath.Dir(yol), 0o755)
+	if os.WriteFile(yol+".yeni", b, 0o644) == nil {
+		os.Rename(yol+".yeni", yol)
+	}
 }
 
 func (e *ekran) yazici() {
@@ -202,8 +230,13 @@ func (e *ekran) oku() {
 			Sol, Sag, Led int
 			Pi            string
 			Acik          bool
+			Ayar          json.RawMessage
 		}
 		if json.Unmarshal(veri, &k) != nil {
+			continue
+		}
+		if k.T == "ayar" {
+			ayarSakla(k.Ayar)
 			continue
 		}
 		e.mu.Lock()
