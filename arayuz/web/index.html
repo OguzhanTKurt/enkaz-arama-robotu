@@ -16,6 +16,7 @@
     <span class="cip" id="cKamera">Kamera</span>
   </div>
   <span class="bosluk"></span>
+  <button id="bGuncelle">Güncelle</button>
   <button id="bKilavuz">Kılavuz <kbd>H</kbd></button>
   <button id="bAyar">Ayarlar <kbd>O</kbd></button>
   <button id="bTam">Tam ekran <kbd>F</kbd></button>
@@ -95,6 +96,7 @@
   <span>Görüntü <b id="fps">-</b></span>
   <span id="odak"></span>
   <span class="bosluk"></span>
+  <span>Sürüm <b id="surum">-</b></span>
   <span>Acil durumda robotun XT60 fişini çek</span>
 </footer>
 
@@ -115,6 +117,17 @@
       <button id="aKaydet" value="kaydet" class="ana">Kaydet</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dGuncelle">
+  <h2 id="gBaslik"></h2>
+  <p id="gMetin"></p>
+  <div class="cubuk" id="gCubuk"><div id="gDolu"></div></div>
+  <div class="satir" id="gDugmeler">
+    <span class="bosluk"></span>
+    <button id="gKapat">Sonra</button>
+    <button id="gBasla" class="ana">Güncelle</button>
+  </div>
 </dialog>
 
 <dialog id="dKilavuz">
@@ -155,6 +168,8 @@
       </table>
       <h3>Akım neden "doğrulanmadı"?</h3>
       <p>Motorlar dururken 1 A'in üstünde akım görünüyor ve nedeni henüz bulunmadı. O sayıya güvenme.</p>
+      <h3>Güncelleme</h3>
+      <p>Yeni sürüm çıkınca üstteki Güncelle düğmesi sarı olur. Basınca robot durur, program yeni sürümü GitHub'dan indirir ve kendini yeniler. Bilgisayarın internete bağlı olması gerekir. İnternet yoksa sürüş normal çalışır.</p>
       <h3>Kayıtlar</h3>
       <p>Fotoğraf ve videolar, Videolar klasöründeki "Enkaz Robotu" klasörüne kaydedilir. Dinleme açıkken başlatılan videoya robotun sesi de girer.</p>
     </div>
@@ -163,5 +178,6 @@
 </dialog>
 <script src="surus.js"></script>
 <script src="ses.js"></script>
+<script src="guncelle.js"></script>
 </body>
 </html>

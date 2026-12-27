@@ -46,7 +46,7 @@ function tuslariCiz() {
   document.querySelectorAll("[data-yon]").forEach((e) => e.classList.toggle("basili", y.has(e.dataset.yon)));
 }
 
-const pencereAcik = () => $("dAyar").open || $("dKilavuz").open;
+const pencereAcik = () => $("dAyar").open || $("dKilavuz").open || $("dGuncelle").open;
 
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -119,6 +119,9 @@ function baglan() {
     if (m.t === "durum") { kopruVar = m.kopru; durum = m.d || null; goster(); }
     else if (m.t === "kodek") kodekKur(m.k);
     else if (m.t === "ses") sesDurumu(m);
+    else if (m.t === "surum") surumGeldi(m.surum);
+    else if (m.t === "yayin") yayinGeldi(m);
+    else if (m.t === "guncelleme") guncellemeAdimi(m);
     else if (m.t === "devredildi") devredildi = true;
     else if (m.t === "ffplay") { ayriPencere = m.acik; if (m.hata) bildir(m.hata); }
   };
@@ -140,6 +143,8 @@ function motorCiz(id, v) {
 
 function goster() {
   const picoVar = kopruVar && durum[0] === 1;
+  // Bağlantı yokken basılı kalan tuş, bağlantı gelince robotu birden yürütmesin
+  if (!kopruVar && basili.size) { basili.clear(); tuslariCiz(); }
   cip("cKopru", kopruVar);
   cip("cPico", kopruVar ? picoVar : null);
   const [, failsafe, sol, sag, mv, maSol, maSag] = picoVar ? durum : [0, 0, null, null, -1, -1, -1];
