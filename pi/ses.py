@@ -8,11 +8,12 @@ sistemdeki arecord/aplay ile okunup çalınır, ek paket gerekmez.
 Paket (iki yön):  1 bayt tür, 2 bayt uzunluk (big endian), veri
   Pi -> PC   M  mikrofon sesi        D  durum, JSON (kart, mikrofon, cikis, hata)
   PC -> Pi   L  1/0: dinlemeyi aç/kapat        H  hoparlöre çalınacak ses
-             P  1/0: piyasa modunu aç/kapat    V  müzik sesi, 1 bayt (0-100)
+             P  1/0: piyasa modunu aç/kapat
 
 Piyasa modu: robot Bluetooth hoparlör olur, telefondan gelen müzik BlueALSA'dan
 okunur. Hoparlör tek kanala bağlı olduğu için sol ve sağ birleştirilir. Konuşma ve
 korna önceliklidir, o sırada müzik susar. Paketleri "kur.sh piyasa" kurar.
+Müzik burada kısılmaz (%100), sesi telefonun tuşları ayarlar; onu BlueALSA uygular.
 
 Hoparlörün takılı olup olmadığı anlaşılamaz: kart yalnız kendi çıkışını bildirir.
 
@@ -41,8 +42,8 @@ KART_ARALIGI = 1.0        # s, kartı arama ve durum gönderme aralığı
 CIKIS_BEKLEME = 0.4       # s, ses gelmezse aplay kapatılır
 YENIDEN = 2.0             # s, arecord kapanırsa yeniden deneme aralığı
 MUZIK_BEKLEME = 1.0       # s, telefon susarsa kart bırakılır
-MUZIK_SESI = 25           # %, PC söyleyene kadar; kısık başlar
 MUZIK_ACILMA = 2.0        # s, müzik sıfırdan bu sürede yükselir
+KONUSMA_MIKSER, MUZIK_MIKSER = "85%", "100%"   # kartın kendi çıkış düzeyi
 BT_ADI = "Enkaz Robotu"
 GIDEN_SINIR = 64 * 1024   # bayt (2 s); PC yetişemezse eski ses atılır
 
@@ -62,24 +63,43 @@ def kart_bul():
     return None
 
 
-def seviye_ayarla(no: int) -> None:
-    """Mikrofonu açar, kazancı ve çıkışı ayarlar. Karttan karta denetim adları değişir."""
-    def amixer(*komut):
-        return subprocess.run(["amixer", "-c", str(no), *komut], capture_output=True,
-                              text=True, errors="replace").stdout
-    for blok in amixer("scontents").split("Simple mixer control ")[1:]:
+def amixer(no: int, *komut) -> str:
+    return subprocess.run(["amixer", "-c", str(no), *komut], capture_output=True,
+                          text=True, errors="replace").stdout
+
+
+def seviye_ayarla(no: int) -> list:
+    """Mikrofonu açar, kazancı ve çıkışı ayarlar. Çıkış denetimlerinin adlarını döner."""
+    cikislar = []
+    for blok in amixer(no, "scontents").split("Simple mixer control ")[1:]:
         ad = blok.split("\n", 1)[0]                     # 'Mic',0
         kayit = "cvolume" in blok or "cswitch" in blok
         if kayit:
-            amixer("sset", ad, "capture", "85%")
-            amixer("sset", ad, "cap")
+            amixer(no, "sset", ad, "capture", "85%")
+            amixer(no, "sset", ad, "cap")
             if "pswitch" in blok:                       # mikrofon kendi hoparlörüne gitmesin
-                amixer("sset", ad, "playback", "mute")
+                amixer(no, "sset", ad, "playback", "mute")
         elif "pvolume" in blok:
-            amixer("sset", ad, "playback", "85%")
-            amixer("sset", ad, "playback", "unmute")
+            amixer(no, "sset", ad, "playback", KONUSMA_MIKSER)
+            amixer(no, "sset", ad, "playback", "unmute")
+            cikislar.append(ad)
         elif "'Auto Gain Control'" in ad:
-            amixer("sset", ad, "on")
+            amixer(no, "sset", ad, "on")
+    return cikislar
+
+
+def baska_calan(bizim) -> str:
+    """Kartlardan birinde ses.py'nin dışında ses çalan programın adını döner."""
+    for yol in glob.glob("/proc/asound/card*/pcm*p/sub*/status"):
+        try:
+            with open(yol) as dosya:
+                pid = re.search(r"^owner_pid\s*: (\d+)", dosya.read(), re.M)
+            if pid and int(pid.group(1)) != bizim:
+                with open(f"/proc/{pid.group(1)}/comm") as dosya:
+                    return dosya.read().strip()
+        except OSError:
+            continue
+    return ""
 
 
 def alsa(program: str, no: int, aygit: int, hiz: int = HIZ, tampon_ms: int = 120) -> list:
@@ -210,11 +230,15 @@ class Piyasa(threading.Thread):
             hiz = re.search(r"^(?:Rate|Sampling): (\d+)", bilgi, re.M)
             kanal = re.search(r"^Channels: ([12])$", bilgi, re.M)
             if hiz and kanal and "Format: S16_LE" in bilgi:
+                self.hata = ""
+                self.komut("bluealsa-cli", "soft-volume", yol.group(0), "on")   # telefonun ses tuşu
                 ad = re.search(r"^\s*Alias: (.+)$",
                                self.komut("bluetoothctl", "info", yollar[0].replace("_", ":")), re.M)
                 self.telefon = ad.group(1) if ad else "telefon"
                 self.pcm = (yol.group(0), int(hiz.group(1)), int(kanal.group(1)))
                 print(f"Telefon bağlandı, {self.pcm[1]} Hz", flush=True)
+            elif bilgi:
+                self.hata = "Telefonun ses biçimi desteklenmiyor"
         # Bir telefon bağlıyken robot başkalarına görünmesin
         if self.gorunur != (not self.telefon):
             deger = "off" if self.telefon else "on"
@@ -256,8 +280,8 @@ class Servis:
         self.piyasa = Piyasa()
         self.piyasa.start()
         self.muzik = self.muzik_pcm = None
-        self.muzik_kalan = b""
-        self.muzik_sesi, self.muzik_kazanc = MUZIK_SESI, 0.0
+        self.muzik_kalan, self.muzik_kazanc = b"", 0.0
+        self.mikser, self.mikser_duzeyi, self.calan = [], KONUSMA_MIKSER, ""
         self.son_muzik = -YENIDEN
 
     def pc_kapat(self) -> None:
@@ -295,13 +319,20 @@ class Servis:
             self.kart, self.hata, self.son_kayit = yeni, "", -YENIDEN
             print(f"Ses kartı: {yeni[1]}" if yeni else "Ses kartı yok", flush=True)
             if yeni:
-                seviye_ayarla(yeni[0])
+                self.mikser, self.mikser_duzeyi = seviye_ayarla(yeni[0]), KONUSMA_MIKSER
+        if self.piyasa.istek:
+            calan = baska_calan(self.cikis and self.cikis.surec.pid)
+            if calan and calan != self.calan:
+                print(f"Kartta başka program ses çalıyor: {calan}", flush=True)
+            self.calan = calan
+        else:
+            self.calan = ""
         self.gonder(b"D", json.dumps({
             "kart": self.kart[1] if self.kart else "",
             "mikrofon": bool(self.kart and self.kart[2] is not None),
             "cikis": bool(self.kart and self.kart[3] is not None),
             "hata": self.hata,
-            "piyasa": {**self.piyasa.durum(), "ses": self.muzik_sesi}}).encode())
+            "piyasa": {**self.piyasa.durum(), "calan": self.calan}}).encode())
 
     def kayit_bak(self, simdi: float) -> None:
         if self.kayit and not self.kayit.calisiyor():
@@ -328,6 +359,11 @@ class Servis:
                 return False           # konuşma ve korna bitene kadar müzik susar
             self.cikis_kapat()
         if not self.cikis:
+            duzey = MUZIK_MIKSER if muzik else KONUSMA_MIKSER
+            if duzey != self.mikser_duzeyi:
+                self.mikser_duzeyi = duzey
+                for ad in self.mikser:
+                    amixer(self.kart[0], "sset", ad, "playback", duzey)
             ek = (self.muzik_pcm[1], 300) if muzik else ()
             self.cikis = Program(alsa("aplay", self.kart[0], self.kart[3], *ek), False)
             self.cikis_muzik = muzik
@@ -365,8 +401,7 @@ class Servis:
         self.son_ses = simdi
         adim = 1024 * 2 * kanal        # çıkan parça PIPE_BUF'tan küçük: boruya yarım yazılmaz
         for i in range(0, tam, adim):
-            hedef = (self.muzik_sesi / 100) ** 2
-            self.muzik_kazanc = min(hedef, self.muzik_kazanc + hedef * 1024 / hiz / MUZIK_ACILMA)
+            self.muzik_kazanc = min(1.0, self.muzik_kazanc + 1024 / hiz / MUZIK_ACILMA)
             try:
                 os.write(self.cikis.boru.fileno(), tek_kanal(veri[i:i + adim], kanal, self.muzik_kazanc))
             except OSError:
@@ -385,8 +420,6 @@ class Servis:
                 self.cal(veri, simdi)
             elif tur == b"P":
                 self.piyasa.iste(veri == b"1")
-            elif tur == b"V" and uzunluk == 1:
-                self.muzik_sesi = min(veri[0], 100)
 
     def adim(self) -> None:
         okunan = [self.dinleyici] + [x for x in (self.pc, self.kayit and self.kayit.boru,

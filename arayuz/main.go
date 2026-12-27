@@ -234,7 +234,6 @@ func (e *ekran) oku() {
 			Sol, Sag, Led int
 			Pi            string
 			Acik          bool
-			Ses           int
 			Ayar          json.RawMessage
 		}
 		if json.Unmarshal(veri, &k) != nil {
@@ -264,8 +263,6 @@ func (e *ekran) oku() {
 			e.sesYolla(dinlePaketi(k.Acik))
 		case "piyasa":
 			e.sesYolla(piyasaPaketi(k.Acik))
-		case "muzikSes":
-			e.sesYolla(sesPaketi('V', []byte{byte(sinirla(k.Ses, 0, 100))}))
 		case "ffplay":
 			e.ffplay = k.Acik
 			if k.Acik {
