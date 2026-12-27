@@ -20,6 +20,7 @@ Mandal ve menteşe, M3 ile vidalanan ayrı parçalar. Kasada yalnızca cepler, v
 |---|---|---|
 | kasa_rev3g_v2.stl | 1 | taban tablada (dosyadaki gibi) |
 | kapak_rev3g.stl | 1 | üst yüz tablada (dosya ters çevrilmiş) |
+| kapak_rev3g_derin.stl | 1 (kapak_rev3g yerine) | üst yüz tablada (dosya ters çevrilmiş) |
 | mandal_tabani.stl | 2 | dosyadaki gibi (arka yüz tablada) |
 | kapak_kulagi.stl | 2 | dosyadaki gibi (kapağa değen yüz tablada) |
 | mandal_kol.stl | 2 | dosyadaki gibi (sırt tablada) |
@@ -65,3 +66,8 @@ Gerekenler: `cadquery` (2.x), `trimesh`, `manifold3d`, `shapely`, `numpy`, `matp
 Kapak mandalının mekanizması (kolla çekilen, ölü noktayı geçerek kilitlenen mandal), rvmanager'ın
 ["Jewelry Box with Snap Latch"](https://www.thingiverse.com/thing:5251983) modelinden (Thingiverse 5251983, CC BY 4.0) uyarlandı.
 Değiştirildi: ölçüler bu kasaya göre baştan çizildi, pimler M3 vida oldu, mandal kasaya vidalanan ayrı parçalara bölündü.
+
+## Derin kapak (kapak_rev3g_derin)
+Basılı kapak kablolardan dolayı esnediği için. Kasaya oturan yer, dudak, menteşe yaprağı ve kapak kulağının oturduğu yüzler eskisiyle birebir aynı (CAD'de karşılaştırıldı), aynı vidalar.
+İçi 4 mm daha yüksek, üst yüz 4,4 mm yukarıda. Kenarda 5,4 mm çerçeve, 2,4 mm üst plaka ve kaburgalar: sığ kutu, düz levhadan çok daha rijit.
+Menteşe kapak yaprağı üstteki cebe oturur; kapak kulağı vidaları üstteki ceplerden girer. Kapak 0-110° açılırken hiçbir yere değmiyor. Kaynak `cad/kapak_derin.py`, kontrol `cad/kapak_derin_kontrol.py` ve `cad/kontrol3b_derin.py`. Henüz basılmadı.
