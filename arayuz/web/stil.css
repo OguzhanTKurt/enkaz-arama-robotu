@@ -54,7 +54,6 @@ input[type=range] { width: 100%; accent-color: var(--vurgu); margin: 10px 0 0; }
 .akim { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; color: var(--soluk); font-size: 13px; }
 .akim output { flex: 1; text-align: right; }
 em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--vurgu); }
-.akim em { width: 100%; text-align: right; }
 .iyiYazi { color: var(--iyi); }
 aside label.not { display: block; margin: 8px 0; }
 aside label.not input[type=range] { margin-top: 4px; }
