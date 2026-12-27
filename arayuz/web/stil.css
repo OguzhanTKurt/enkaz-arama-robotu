@@ -98,3 +98,4 @@ input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--vurgu); }
 #bSifre { width: 200px; -webkit-text-security: disc; }
 #bakimNot { min-height: 1.4em; margin: 8px 0 0; }
 aside section > label.not:last-child { margin-bottom: 0; }
+#sabitGucAlani { margin: 4px 0; }
