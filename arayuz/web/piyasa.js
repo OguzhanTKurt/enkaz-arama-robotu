@@ -11,6 +11,7 @@ function piyasaNedeni(p) {
   if (!p.acik) return p.hazir ? "Kapanıyor..." : "";
   if (!p.hazir) return "Açılıyor...";
   if (p.calan) return `Müziği robotta başka bir program çalıyor (${p.calan}).`;
+  if (p.sapan) return `${p.sapan} bağlı ama müziği robotun programına gelmiyor. Telefondan bağlantıyı kesip yeniden bağlan.`;
   if (p.telefon) return "Bağlı: " + p.telefon + (p.telefonSes == null ? "."
     : `. Telefonun sesi %${p.telefonSes}, hoparlöre giden %${p.cikan}.`);
   return "Telefonun Bluetooth ayarından Enkaz Robotu'nu seç.";
