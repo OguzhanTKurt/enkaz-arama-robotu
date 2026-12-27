@@ -103,9 +103,12 @@ func (e *ekran) sesBaglan(pi string) {
 	}
 }
 
-func dinlePaketi(acik bool) []byte {
+func dinlePaketi(acik bool) []byte  { return acKapaPaketi('L', acik) }
+func piyasaPaketi(acik bool) []byte { return acKapaPaketi('P', acik) }
+
+func acKapaPaketi(tur byte, acik bool) []byte {
 	if acik {
-		return sesPaketi('L', []byte("1"))
+		return sesPaketi(tur, []byte("1"))
 	}
-	return sesPaketi('L', []byte("0"))
+	return sesPaketi(tur, []byte("0"))
 }

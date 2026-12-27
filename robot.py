@@ -11,6 +11,7 @@
     python robot.py test5    Pi ile Pico konuşuyor mu
     python robot.py teshis   Dururken görünen akımı araştırır (Pico Pi'ye takılı kalır)
     python robot.py ses      Ses servisini kurar, ses kartını ve mikrofonu dener
+    python robot.py piyasa   Piyasa modunu kurar: telefondan Bluetooth ile müzik (internet gerekir)
     python robot.py sur      Kamera görüntüsü ve sürüş penceresi
 """
 import argparse
@@ -221,6 +222,20 @@ def ses(pi: str) -> None:
         dur("Ses testi geçmedi, yukarıdaki SONUÇ satırına bak.")
 
 
+def piyasa(pi: str) -> None:
+    """Bluetooth hoparlör paketlerini kurar. Pi'nin interneti yoksa PC'ninkini kullanır."""
+    pi_bekle(pi)
+    if calistir("scp", KLASOR / "pi" / "ses.py", KLASOR / "pi" / "kur.sh",
+                KLASOR / "pi" / "kontrol.sh", f"pi@{pi}:pi/"):
+        dur("Dosyalar Pi'ye kopyalanamadı.")
+    # Pi'nin saati internetsiz geri kalır, paket imzaları geçersiz görünür: saati PC'den al
+    saat = f"sudo date -u -s @{int(time.time())} >/dev/null"
+    # -R 1080: Pi, bu bağlantı boyunca PC'nin internetinden çıkabilir
+    if calistir("ssh", "-t", "-R", "127.0.0.1:1080", f"pi@{pi}", f"{saat}; bash ~/pi/kur.sh piyasa"):
+        dur("Kurulum tamamlanmadı. Bilgisayarın internete bağlı olduğundan emin ol, komutu tekrarla.")
+    print("\nArayüzde Piyasa modu düğmesine bas, telefonun Bluetooth'undan Enkaz Robotu'nu seç.")
+
+
 def sur(pi: str) -> None:
     pi_bekle(pi)
     goruntu = goruntu_ac(pi)
@@ -231,7 +246,7 @@ def sur(pi: str) -> None:
 def main() -> None:
     komutlar = {"kur": kur, "yukle": yukle, "cevir": cevir, "test1": test1, "test2": test2,
                 "test3": test3, "test4": test4, "test5": durum, "teshis": teshis,
-                "ses": ses, "sur": sur}
+                "ses": ses, "piyasa": piyasa, "sur": sur}
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("komut", choices=komutlar)

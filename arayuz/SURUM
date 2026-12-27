@@ -1,4 +1,3 @@
-1.2.0
-Ayarlar'a mikrofon ve hoparlör seçimi eklendi. Mikrofonun düzeyi çubukta görünür, hoparlör Dene ile duyulur.
-Seçili aygıt çıkarılırsa ses varsayılandan sürer ve ekranda yazar.
-Ayarlar artık programda da saklanıyor.
+1.3.0
+Piyasa modu eklendi: robot Bluetooth hoparlör olur, şarkıyı telefondan çalarsın.
+Robota bir kez kurulmalı: python robot.py piyasa

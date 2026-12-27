@@ -88,6 +88,12 @@
       <label class="not secim"><input type="checkbox" id="hopVar"> Robotta hoparlör takılı</label>
       <p class="not" id="sesNot"></p>
     </section>
+    <section>
+      <h2>Piyasa modu <em id="piyasaHal"></em></h2>
+      <button id="bPiyasa" class="genis">Telefondan müzik</button>
+      <label class="not">Müzik sesi<input type="range" id="muzikSes" min="0" max="100" step="5"></label>
+      <p class="not" id="piyasaNot"></p>
+    </section>
   </aside>
 </main>
 
@@ -175,6 +181,8 @@
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>
+      <h3>Piyasa modu</h3>
+      <p>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Müzik kısık başlar, sesi Müzik sesi çubuğundan aç. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. İlk kez kullanmadan önce bir kez: python robot.py piyasa</p>
       <h3>Güncelleme</h3>
       <p>Yeni sürüm çıkınca üstteki Güncelle düğmesi sarı olur. Basınca robot durur, program yeni sürümü GitHub'dan indirir ve kendini yeniler. Bilgisayarın internete bağlı olması gerekir. İnternet yoksa sürüş normal çalışır.</p>
       <h3>Kayıtlar</h3>
@@ -186,6 +194,7 @@
 <script src="surus.js"></script>
 <script src="aygit.js"></script>
 <script src="ses.js"></script>
+<script src="piyasa.js"></script>
 <script src="guncelle.js"></script>
 </body>
 </html>
