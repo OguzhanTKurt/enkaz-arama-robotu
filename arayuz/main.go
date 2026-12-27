@@ -33,6 +33,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -62,6 +63,7 @@ type mesaj struct {
 type ekran struct {
 	ws     *websocket.Conn
 	kuyruk chan mesaj
+	sunucu *sunucu
 	bitti  chan struct{}
 	once   sync.Once
 
@@ -116,6 +118,11 @@ type sunucu struct {
 	sonEkran   time.Time
 	adres      string // 127.0.0.1:port
 	varsayilan string
+
+	kaynak        string // GitHub yayın adresi
+	http          *http.Server
+	guncelleniyor atomic.Bool
+	sonHata       string // pencere kopukken biten güncellemenin hatası
 }
 
 // bizden, isteğin başka bir web sitesinden değil bu programın sayfasından geldiğini doğrular.
@@ -132,16 +139,23 @@ func (s *sunucu) wsAc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e := &ekran{ws: ws, kuyruk: make(chan mesaj, 60), bitti: make(chan struct{}),
-		sesKuyruk: make(chan []byte, 25), pi: s.varsayilan}
+		sesKuyruk: make(chan []byte, 25), pi: s.varsayilan, sunucu: s}
 	s.mu.Lock()
 	eski := s.aktif
 	s.aktif = e
+	hata := s.sonHata
+	s.sonHata = ""
 	s.mu.Unlock()
 	if eski != nil {
 		eski.json(map[string]any{"t": "devredildi"})
 		time.Sleep(100 * time.Millisecond)
 		eski.kapat()
 	}
+	e.json(map[string]any{"t": "surum", "surum": surum})
+	if hata != "" {
+		e.json(map[string]any{"t": "guncelleme", "hata": hata})
+	}
+	go s.denetle(e, false)
 	go e.yazici()
 	go e.surus()
 	go e.kamera()
@@ -201,6 +215,10 @@ func (e *ekran) oku() {
 			if net.ParseIP(k.Pi) != nil {
 				e.pi = k.Pi
 			}
+		case "denetle":
+			go e.sunucu.denetle(e, true)
+		case "guncelle":
+			go e.sunucu.guncelle(e)
 		case "dinle":
 			e.dinle = k.Acik
 			e.sesYolla(dinlePaketi(k.Acik))
@@ -265,7 +283,7 @@ func (e *ekran) surus() {
 			sol, sag = 0, 0
 		}
 		e.mu.Unlock()
-		if time.Since(sonCevap) > kopruSustu {
+		if time.Since(sonCevap) > kopruSustu || e.sunucu.guncelleniyor.Load() {
 			birak = true
 		} else if sol == 0 && sag == 0 {
 			birak = false
@@ -360,53 +378,103 @@ func pencereAc(url string) {
 	exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 
-func main() {
-	pi := flag.String("pi", "192.168.50.2", "Pi'nin adresi")
-	pencere := flag.Bool("pencere", true, "pencereyi kendisi açsın")
-	flag.Parse()
-
-	s := &sunucu{varsayilan: *pi, sonEkran: time.Now().Add(25 * time.Second)}
-	var dinle net.Listener
-	for port := ilkPort; port < ilkPort+10; port++ {
-		s.adres = fmt.Sprintf("127.0.0.1:%d", port)
-		var err error
-		if dinle, err = net.Listen("tcp", s.adres); err == nil {
-			break
-		}
-		// Program zaten açıksa ikinci kez başlatma, yalnız penceresini aç
-		c := http.Client{Timeout: time.Second}
-		if r, err := c.Get("http://" + s.adres + "/kimlik"); err == nil {
-			b, _ := io.ReadAll(io.LimitReader(r.Body, 64))
-			r.Body.Close()
-			if string(b) == "enkaz-robotu" {
-				if *pencere {
-					pencereAc("http://" + s.adres)
-				}
-				return
-			}
-		}
+// ac sunucuyu s.adres'te başlatır.
+func (s *sunucu) ac() error {
+	dinle, err := net.Listen("tcp", s.adres)
+	if err != nil {
+		return err
 	}
-	if dinle == nil {
-		log.Fatal("boş port bulunamadı")
-	}
-
 	sayfa, _ := fs.Sub(web, "web")
+	dosyalar := http.FileServerFS(sayfa)
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServerFS(sayfa))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store") // güncellemeden sonra eski sayfa açılmasın
+		dosyalar.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("/ws", s.wsAc)
 	mux.HandleFunc("/kaydet", s.kaydet)
 	mux.HandleFunc("/kimlik", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "enkaz-robotu") })
-	go http.Serve(dinle, mux)
+	mux.HandleFunc("/surum", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, surum) })
+	s.http = &http.Server{Handler: mux}
+	go s.http.Serve(dinle)
+	return nil
+}
+
+// kapat sunucuyu ve açık ekranı kapatır; ekran kapanırken robota "dur" gider.
+func (s *sunucu) kapat() {
+	s.http.Close()
+	s.mu.Lock()
+	e := s.aktif
+	s.mu.Unlock()
+	if e != nil {
+		e.kapat()
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// zatenAcik, adreste bu programın başka bir kopyası çalışıyor mu bakar.
+func zatenAcik(adres string) bool {
+	c := http.Client{Timeout: time.Second}
+	r, err := c.Get("http://" + adres + "/kimlik")
+	if err != nil {
+		return false
+	}
+	defer r.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 64))
+	return string(b) == "enkaz-robotu"
+}
+
+func main() {
+	pi := flag.String("pi", "192.168.50.2", "Pi'nin adresi")
+	pencere := flag.Bool("pencere", true, "pencereyi kendisi açsın")
+	kaynak := flag.String("kaynak", yayinAdresi, "güncellemelerin alındığı yayın adresi")
+	devral := flag.String("devral", "", "güncellemeden sonra devralınacak adres (program kendisi verir)")
+	flag.Parse()
+
+	s := &sunucu{varsayilan: *pi, kaynak: *kaynak, sonEkran: time.Now().Add(25 * time.Second)}
+	acildi := false
+	if *devral != "" { // eski sürüm adresi az önce bıraktı
+		s.adres = *devral
+		for i := 0; i < 50 && !acildi; i++ {
+			if acildi = s.ac() == nil; !acildi {
+				time.Sleep(200 * time.Millisecond)
+			}
+		}
+	}
+	for port := ilkPort; port < ilkPort+10 && !acildi && *devral == ""; port++ {
+		s.adres = fmt.Sprintf("127.0.0.1:%d", port)
+		if acildi = s.ac() == nil; !acildi && zatenAcik(s.adres) {
+			if *pencere {
+				pencereAc("http://" + s.adres)
+			}
+			return
+		}
+	}
+	if !acildi {
+		log.Fatal("boş port bulunamadı")
+	}
+	go eskiyiSil()
 
 	if *pencere {
-		pencereAc("http://" + s.adres)
+		go func() {
+			if *devral != "" { // açık pencere kendisi yeniden bağlanır; bağlanmazsa yenisini aç
+				time.Sleep(8 * time.Second)
+				s.mu.Lock()
+				bagli := s.aktif != nil
+				s.mu.Unlock()
+				if bagli {
+					return
+				}
+			}
+			pencereAc("http://" + s.adres)
+		}()
 	}
 	for { // pencere kapanınca program da kapansın
 		time.Sleep(500 * time.Millisecond)
 		s.mu.Lock()
 		bitti := s.aktif == nil && time.Since(s.sonEkran) > kapanmaSuresi
 		s.mu.Unlock()
-		if bitti && *pencere {
+		if bitti && *pencere && !s.guncelleniyor.Load() {
 			return
 		}
 	}

@@ -1,0 +1,68 @@
+# Sürüş arayüzünü Windows'ta dener; arayuz/SURUM'daki sürüm yeniyse yayımlar.
+# Program yeni sürümü bu yayından bulur (arayuz/guncelle.go).
+name: Arayüz
+
+on:
+  pull_request:
+    paths: ["arayuz/**", ".github/workflows/arayuz-surum.yml"]
+  push:
+    branches: [main]
+    paths: ["arayuz/**", ".github/workflows/arayuz-surum.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    name: Windows'ta dene
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: arayuz
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: arayuz/go.mod
+          cache-dependency-path: arayuz/go.sum
+      - run: go vet .
+      - run: go test -v .
+
+  yayimla:
+    name: Yayımla
+    if: github.event_name == 'push'
+    needs: dene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: arayuz-yayin
+    defaults:
+      run:
+        working-directory: arayuz
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: arayuz/go.mod
+          cache-dependency-path: arayuz/go.sum
+      - name: Derle ve yayımla
+        run: |
+          surum=$(head -n1 SURUM | tr -d '\r ')
+          if gh release view "v$surum" >/dev/null 2>&1; then
+            echo "v$surum zaten yayında. Yeni sürüm için arayuz/SURUM'u artır."
+            exit 0
+          fi
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
+            go build -trimpath -ldflags "-s -w -H windowsgui" -o EnkazRobotu.exe .
+          tail -n +2 SURUM > notlar.txt
+          jq -n --arg surum "$surum" --rawfile notlar notlar.txt \
+            --arg sha256 "$(sha256sum EnkazRobotu.exe | cut -d' ' -f1)" \
+            --argjson boyut "$(stat -c %s EnkazRobotu.exe)" \
+            '{surum: $surum, sha256: $sha256, boyut: $boyut, notlar: ($notlar | rtrimstr("\n"))}' > surum.json
+          cat surum.json
+          gh release create "v$surum" EnkazRobotu.exe surum.json --target "$GITHUB_SHA" \
+            --title "Enkaz Robotu arayüzü $surum" --notes-file notlar.txt --latest

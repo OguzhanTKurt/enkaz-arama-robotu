@@ -119,6 +119,9 @@ Her aşamanın yapılacaklar listesi: [`docs/yol-haritasi.md`](docs/yol-haritasi
 └── docs/    Mimari, donanım, güç hattı, yol haritası, ölçüm sonuçları
 ```
 
+Sürüş arayüzünün son hâli: [EnkazRobotu.exe](../../releases/latest/download/EnkazRobotu.exe). Program yeni sürümleri üstteki **Güncelle** düğmesiyle kendisi indirir.
+Yeni sürüm yayımlamak için `arayuz/SURUM` dosyasındaki numara artırılır ve altına değişiklikler yazılır; main'e birleşince Windows'ta denenip yayımlanır.
+
 ## Ekip
 
 | Kişi | Rol |
