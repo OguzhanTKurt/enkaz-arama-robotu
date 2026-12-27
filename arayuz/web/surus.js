@@ -6,7 +6,7 @@ const YONLER = { KeyW: "ileri", ArrowUp: "ileri", KeyS: "geri", ArrowDown: "geri
 const GONDERME_MS = 50;
 
 const ayar = Object.assign(
-  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, sabitle: true, cizgi: false, parlaklik: 100,
+  { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, sabitle: true, sabitGuc: EIS_GUC, cizgi: false, parlaklik: 100,
     dinleSes: 100, hopSes: 80, hopVar: false, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
@@ -132,6 +132,7 @@ function sabitleDegistir() {
   bildir(ayar.sabitle ? "Görüntü sabitleme açıldı." : "Görüntü sabitleme kapatıldı.");
 }
 $("bSabitle").addEventListener("click", sabitleDegistir);
+$("sabitGuc").addEventListener("input", (e) => { ayar.sabitGuc = +e.target.value; ayarYaz(); ayarUygula(); });
 
 // --- Bağlantı ve göstergeler -------------------------------------------------
 
@@ -359,6 +360,10 @@ function ayarUygula() {
   document.body.classList.toggle("cevir", ayar.cevir);
   $("kilavuzCizgi").toggleAttribute("hidden", !ayar.cizgi);
   $("bSabitle").classList.toggle("acik", ayar.sabitle);
+  $("sabitGucAlani").hidden = !ayar.sabitle;
+  $("sabitGuc").value = ayar.sabitGuc;
+  $("sabitGucY").textContent = `${ayar.sabitGuc}, yakınlaşma %${Math.round(eisKirpma(ayar.sabitGuc) * 100)}`;
+  sabitleyici.ayarla(ayar.sabitGuc);
 }
 $("dAyar").addEventListener("close", () => {
   if ($("dAyar").returnValue !== "kaydet") return;

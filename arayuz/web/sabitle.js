@@ -8,8 +8,11 @@
 const EIS_W = 320;
 const EIS_H = 180;
 const EIS_ARAMA = 10;          // 320x180 uzayında tek kare arama yarıçapı (±40 px @ 720p)
-const EIS_KIRPMA = 0.08;       // kenar payı (%8 zoom → her kenarda %4 telafi payı)
-const EIS_SONUM = 0.85;        // yüksek geçiren sönüm katsayısı (~0,8 Hz kesim @ 30 fps)
+const EIS_GUC = 4;             // varsayılan güç, 1..10
+// Güç arttıkça kenar payı (zoom) büyür ve sarsıntı daha uzun süre telafi edilir.
+// 4: %8 zoom (her kenarda %4 pay), sönüm 0,85 (~0,8 Hz kesim @ 30 fps)
+const eisKirpma = (guc) => 0.02 * guc;
+const eisSonum = (guc) => 1 - 0.6 / guc;
 const EIS_MIN_NCC = 0.72;      // bu güvenin altındaki belirsiz/bulanık kareleri yok say
 const EIS_MIN_ENERJI = 1e5;    // çok düz/kenarsız eksende yanlış pik takibini engelle
 
@@ -120,10 +123,17 @@ function eisOlustur() {
   let oncekiX = null, oncekiY = null;
   const yeniX = new Float32Array(nw), yeniY = new Float32Array(nh);
   let ofsetX = 0, ofsetY = 0;
-  const payX = EIS_W * EIS_KIRPMA * 0.5;
-  const payY = EIS_H * EIS_KIRPMA * 0.5;
+  let kirpma, sonum, payX, payY;
+  function ayarla(guc) {
+    kirpma = eisKirpma(guc);
+    sonum = eisSonum(guc);
+    payX = EIS_W * kirpma * 0.5;
+    payY = EIS_H * kirpma * 0.5;
+  }
+  ayarla(EIS_GUC);
 
   return {
+    ayarla,
     sifirla() {
       oncekiX = null;
       oncekiY = null;
@@ -137,7 +147,7 @@ function eisOlustur() {
       if (!oncekiX) {
         oncekiX = new Float32Array(yeniX);
         oncekiY = new Float32Array(yeniY);
-        return [EIS_KIRPMA * 0.5, EIS_KIRPMA * 0.5, 1 - EIS_KIRPMA, 1 - EIS_KIRPMA];
+        return [kirpma * 0.5, kirpma * 0.5, 1 - kirpma, 1 - kirpma];
       }
 
       const [dx, nx] = eisEsle1B(oncekiX, yeniX, EIS_ARAMA);
@@ -148,15 +158,15 @@ function eisOlustur() {
       // Güven ağırlıklı yüksek geçiren süzgeç: belirsiz karelerde gürültü enjekte etme
       const wx = nx >= EIS_MIN_NCC ? Math.min(1, (nx - EIS_MIN_NCC) / 0.2) : 0;
       const wy = ny >= EIS_MIN_NCC ? Math.min(1, (ny - EIS_MIN_NCC) / 0.2) : 0;
-      ofsetX = (ofsetX + dx * wx) * EIS_SONUM;
-      ofsetY = (ofsetY + dy * wy) * EIS_SONUM;
+      ofsetX = (ofsetX + dx * wx) * sonum;
+      ofsetY = (ofsetY + dy * wy) * sonum;
 
       ofsetX = Math.max(-payX * 1.15, Math.min(payX * 1.15, ofsetX));
       ofsetY = Math.max(-payY * 1.15, Math.min(payY * 1.15, ofsetY));
 
       const telafiX = eisYumusakSinir(ofsetX, payX);
       const telafiY = eisYumusakSinir(ofsetY, payY);
-      return [(payX + telafiX) / EIS_W, (payY + telafiY) / EIS_H, 1 - EIS_KIRPMA, 1 - EIS_KIRPMA];
+      return [(payX + telafiX) / EIS_W, (payY + telafiY) / EIS_H, 1 - kirpma, 1 - kirpma];
     },
   };
 }
@@ -169,6 +179,7 @@ const sabitleyici = (() => {
 
   return {
     sifirla: () => motor.sifirla(),
+    ayarla: (guc) => motor.ayarla(guc),
     hesapla(kare) {
       if (typeof document === "undefined") return [0, 0, 1, 1];
       if (!analiz) {
@@ -188,5 +199,5 @@ const sabitleyici = (() => {
 })();
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { EIS_W, EIS_H, EIS_KIRPMA, eisKaymaBul, eisOlustur };
+  module.exports = { EIS_W, EIS_H, EIS_GUC, eisKirpma, eisKaymaBul, eisOlustur };
 }

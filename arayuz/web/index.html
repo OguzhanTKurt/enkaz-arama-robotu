@@ -33,7 +33,7 @@
         <div class="tus" data-yon="sag" style="grid-area:d"><b>D</b><i>sağa dön</i></div>
         <div class="tus dur" id="tDur" style="grid-area:x"><b>Boşluk</b><i>dur</i></div>
       </div>
-      <p class="not">Ok tuşları da çalışır. Tuşu bırakınca robot durur.</p>
+      <p class="not" id="surusNot">Ok tuşları da çalışır. Tuşu bırakınca robot durur.</p>
     </section>
     <section>
       <h2>Hız <output id="hizYazi"></output></h2>
@@ -55,6 +55,7 @@
     <section>
       <h2>Kayıt ve görüntü</h2>
       <button id="bSabitle" class="genis">Sabitleme <kbd>G</kbd></button>
+      <label class="not" id="sabitGucAlani">Güç <b id="sabitGucY"></b><input type="range" id="sabitGuc" min="1" max="10" step="1"></label>
       <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
       <button id="bVideo" class="genis">Video kaydı <kbd>R</kbd></button>
     </section>
@@ -193,7 +194,7 @@
         <tr><td><kbd>Boşluk</kbd></td><td>Dur. Yeniden gitmek için tuşu bırakıp tekrar bas</td></tr>
         <tr><td><kbd>1</kbd> - <kbd>5</kbd></td><td>Hız: %20, %40, %60, %80, %100</td></tr>
         <tr><td><kbd>L</kbd></td><td>Işığı aç, kapat</td></tr>
-        <tr><td><kbd>G</kbd></td><td>Görüntü sabitlemeyi (titreşim azaltma) aç, kapat</td></tr>
+        <tr><td><kbd>G</kbd></td><td>Görüntü sabitlemeyi (titreşim azaltma) aç, kapat. Gücünü soldaki çubuk ayarlar: arttıkça görüntü yakınlaşır, dönerken biraz geç kayar</td></tr>
         <tr><td><kbd>M</kbd></td><td>Robotun mikrofonunu dinle, kapat</td></tr>
         <tr><td><kbd>T</kbd> <kbd>K</kbd></td><td>Basılı tut: konuş, korna çal. Robotta hoparlör takılı olmalı</td></tr>
         <tr><td><kbd>P</kbd> <kbd>R</kbd></td><td>Fotoğraf çek, video kaydını başlat ya da bitir</td></tr>
