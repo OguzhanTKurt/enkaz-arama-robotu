@@ -75,7 +75,7 @@
       <h2>Motorlar</h2>
       <div class="motor"><span>Sol</span><div class="ikiYon"><div id="mSol"></div></div><output id="mSolY">-</output></div>
       <div class="motor"><span>Sağ</span><div class="ikiYon"><div id="mSag"></div></div><output id="mSagY">-</output></div>
-      <div class="akim"><span>Akım</span><output id="akim">-</output><em id="akimEtiket">doğrulanmadı</em></div>
+      <div class="akim"><span>Akım</span><output id="akim">-</output></div>
     </section>
     <section>
       <h2>Ses <em id="sesHal">bağlı değil</em></h2>
@@ -163,11 +163,10 @@
         <tr><td>Ses "kart yok"</td><td>USB ses kartı Pi'ye takılı mı? Sürüş ve kamera sessiz de çalışır</td></tr>
         <tr><td>Ses çok kısık</td><td>Dinleme sesi çubuğunu sağa çek, bilgisayarın sesini aç</td></tr>
         <tr><td>Ötme, çınlama</td><td>Robot yanındayken kulaklık kullan, hoparlörün sesi mikrofona dönüyor</td></tr>
+        <tr><td>Dururken akım yüksek</td><td>0'a yakın olmalı. 0,5 A'in üstünde geziyorsa Pico'da eski kod vardır: python robot.py yukle</td></tr>
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>
-      <h3>Akım neden "doğrulanmadı"?</h3>
-      <p>Motorlar dururken 1 A'in üstünde akım görünüyor ve nedeni henüz bulunmadı. O sayıya güvenme.</p>
       <h3>Güncelleme</h3>
       <p>Yeni sürüm çıkınca üstteki Güncelle düğmesi sarı olur. Basınca robot durur, program yeni sürümü GitHub'dan indirir ve kendini yeniler. Bilgisayarın internete bağlı olması gerekir. İnternet yoksa sürüş normal çalışır.</p>
       <h3>Kayıtlar</h3>
