@@ -4,19 +4,37 @@ Kasa rev3g için. Aks aralığı 134 mm. Lastik dış çapı Ø131, bu yüzden a
 
 | Dosya | Malzeme | Adet | Yön | Ağırlık (tahmin) |
 |---|---|---|---|---|
-| jant_rev3g_b.stl | PETG | 4 | dosyadaki gibi (düz disk yüzü tablada) | ~50 g/adet |
+| jant_rev3g_c.stl | PETG | 4 | dosyadaki gibi (düz dış yüz tablada) | ~55-60 g/adet |
+| gobek_kapagi_rev3g_c.stl | istediğin renk | 4 | dosyadaki gibi (kubbeli yüz tablada) | ~1 g/adet |
 | lastik_tpu_rev3g.stl | TPU | 4 | dosyadaki gibi (yatık halka) | ~20 g/adet |
 
-0,28 mm katman, destek yok. Jant Ø128, lastik Ø131; ikisi de tablaya sığar.
+0,28 mm katman, destek yok. Jant Ø128 x 19,5, lastik Ø131; ikisi de tablaya sığar.
+`_BASMA` ile biten jantlar eski çizimlerdir, basma.
+
+## c'de ne değişti (b'ye göre)
+- b'de motor tarafındaki cep 1,5 mm derindi. Redüktör vidalarının yuvarlak başları (2,4 mm) cebe sığmıyor, jant mile sonuna kadar girmiyordu.
+  c'de cep 3,8 mm derin (r 4,6 ile 13,6 arası). Vida başlarıyla arada 1,4 mm boşluk kalıyor.
+- b'de kollar dış yüzdeydi, mil ise göbeğin yalnız iç kısmını tutuyordu. c'de 5 Y kol dış yüzden motor tarafına kadar tam derin (19,5 mm). Mil jantın içinde 8 mm.
+- Kollar 5 mm kalın, 19,5 mm derin. Uçta ikiye ayrılıp çembere iki noktadan bağlanıyorlar. Yanlamasına b'den çok daha rijit.
+- Dış yüz tamamen düz, tablada basılır, destek izi yok. Boyamaya hazır. Ortadaki Ø14 yuvaya ayrı renkte basılan göbek kapağı bastırılır.
+- Lastik dosyası ve lastik oturma ölçüleri değişmedi.
 
 ## Ölçüler
 - Jantın lastik oturan yüzü Ø125,6. Lastiğin iç çapı Ø125, kalınlığı 3 mm, eni 15,4 mm. Lastik 0,3 mm gerilerek, iki yan kenarın arasına oturur.
 - Jantın iki yan kenarı Ø128; lastiğin dış yüzünden 1,5 mm aşağıda kalır.
-- Jant 6 kollu, disk 3 mm, kolların üstünde 14 mm yüksek, 3,5 mm kalın kaburga var (ilk çizimde 9 x 3 idi; jant_rev3g_BASMA).
+- Mil deliği D biçiminde: Ø4,35, düz yüz merkezden 1,75 mm (b'de oturan ölçü). Mil yaklaşık 0,25 mm boşlukla girer.
 
 ## Mile takma
-- Mil deliği D biçiminde: Ø4,35, düz yüz merkezden 1,75 mm. Mil yaklaşık 0,25 mm boşlukla girer.
-- Mil motor tarafındaki (cepli) yüzden girer. Basarken tablada kalan yüz dış yüzdür.
-- Sıkma vidası iki kolun tam ortasında: M3x8 yuvarlak baş, Ø2,6 deliğe diş açarak girer, milin düz yüzüne basar.
-- Vida, jant çemberindeki Ø6,2 delikten takılır. Bu yüzden önce vidayı sık, sonra lastiği geçir.
-- Motor yüzündeki halka cep (r 4,6 ile 13 arası, 1,5 mm derin), redüktör vidalarının başları içindir.
+1. Sıkma vidası: M3x8 yuvarlak baş. Jant çemberindeki Ø5,6 delikten tornavidayla girer, göbekteki Ø2,6 deliğe diş açar, milin düz yüzüne basar. Önce vidayı göbeğe biraz tak.
+2. Jantı cepli yüzü duvara bakacak şekilde mile sonuna kadar it. Göbek burca değince durur; vida başları cebe girer.
+3. Jantı 1 mm geri çek (araya bir kart sıkıştırıp çıkarabilirsin). Göbek burca sürterse motor zorlanır.
+4. Milin düz yüzünü vidaya çevir, vidayı sık.
+5. Lastiği geçir, göbek kapağını dış yüzdeki yuvaya bastır.
+
+Bu sırayla: duvar ile çember arası 2,5 mm, göbek ile burç arası 1 mm kalır.
+
+## Kontrol (CAD)
+- Vida başlarının döndüğü halka, 1 mm payla bile jantla çakışmıyor (0 mm³). Burç ve duvarla da çakışma yok.
+- Katman katman kontrol: kopuk ada yok, kötü kesit yok. Destek gerektiren yer yok; yalnız iki küçük köprü var (vida deliklerinin tavanı, 5 mm'den kısa).
+- Kesit resmi: jant_rev3g_c_kesit.png. Görünüş: jant_rev3g_c_gorunus.png.
+- Henüz basılıp denenmedi.
