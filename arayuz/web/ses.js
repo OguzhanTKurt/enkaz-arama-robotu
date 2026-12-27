@@ -3,19 +3,31 @@
 // 16 kHz, 16 bit, tek kanal ham PCM; surus.js'in WebSocket'i üzerinden.
 
 let sesDur = { servis: false }, dinliyor = false, ortam = null, ortamSozu = null;
+const DUZEYLER = ["Hiç", "Az", "Çok"], KUYRUK_MS = 400;   // KUYRUK: bırakınca robotun hoparlöründe kalan ses
+let kuyrukBitis = 0;
 let konusIstek = false, konusuyor = false, kornaCaliyor = false, mikrofon = null, sonSes = 0;
 
 function ortamKur() {
   ortamSozu ??= (async () => {
     const c = new AudioContext({ sampleRate: 16000, latencyHint: "interactive" });
+    const gtcrn = await fetch("gtcrn.wasm").then((y) => y.arrayBuffer()).catch(() => null);
     await c.audioWorklet.addModule("ses-isle.js");
+    // Yankı ve gürültü engelleme. Giriş 1'e hoparlöre giden ses verilir; döngüde gecikme düğümü zorunlu.
+    const temizle = (duzey, giris, sonra, calinan) => {
+      const t = new AudioWorkletNode(c, "temizle", { numberOfInputs: 2, outputChannelCount: [1], processorOptions: { duzey, gtcrn } });
+      t.port.onmessage = () => bildir("Gürültü azaltma açılamadı, yalnız yankı engelleniyor.");
+      giris.connect(t).connect(sonra);
+      calinan.connect(new DelayNode(c, { delayTime: 128 / c.sampleRate })).connect(t, 0, 1);
+      return t;
+    };
     c.onerror = () => setTimeout(ortamCikisi, 1000);     // çalan hoparlör çıkarıldı
     if (!aygitlar.length) await aygitlariOku();
     await cikisUygula(c, ayar.cikis).catch(() => bildir("Seçili hoparlör açılamadı, varsayılan kullanılıyor."));
     const calar = new AudioWorkletNode(c, "calar", { numberOfInputs: 0, outputChannelCount: [1] });
     const dinleKazanc = c.createGain(), sinir = c.createDynamicsCompressor(), kayit = c.createMediaStreamDestination();
     const suzgec = new BiquadFilterNode(c, { type: "highpass", frequency: 80 });   // sabit kayma ve uğultu
-    calar.connect(suzgec).connect(dinleKazanc).connect(sinir);   // kısık mikrofonu yükseltirken patlamasın
+    dinleKazanc.connect(sinir);                          // kısık mikrofonu yükseltirken patlamasın
+    const gelenTemiz = temizle(ayar.gelenTemiz, calar.connect(suzgec), dinleKazanc, sinir);
     sinir.connect(c.destination);
     sinir.connect(kayit);
 
@@ -23,7 +35,9 @@ function ortamKur() {
     const hopKazanc = c.createGain(), mikKazanc = c.createGain(), kornaKazanc = c.createGain();
     mikKazanc.gain.value = kornaKazanc.gain.value = 0;
     // Tarayıcı iki kanalı ortalayabilir, tek taraflı ses yarıya iner: düzeyi eşitle
-    mikKazanc.connect(c.createDynamicsCompressor()).connect(hopKazanc);
+    const mikSinir = c.createDynamicsCompressor();
+    mikSinir.connect(hopKazanc);
+    const gidenTemiz = temizle(ayar.gidenTemiz, mikKazanc, mikSinir, mikSinir);
     kornaKazanc.connect(hopKazanc);
     hopKazanc.connect(toplar);
     for (const hz of [420, 525]) {
@@ -34,7 +48,7 @@ function ortamKur() {
     toplar.port.onmessage = ({ data }) => {
       if ((konusuyor || kornaCaliyor) && ws?.readyState === WebSocket.OPEN) ws.send(data);
     };
-    ortam = { c, calar, dinleKazanc, hopKazanc, mikKazanc, kornaKazanc, kayit };
+    ortam = { c, calar, dinleKazanc, hopKazanc, mikKazanc, kornaKazanc, kayit, gelenTemiz, gidenTemiz };
     kazancUygula();
     return ortam;
   })().catch((h) => { ortamSozu = null; bildir("Ses açılamadı: " + h.message); return null; });
@@ -44,7 +58,9 @@ function ortamKur() {
 function kazancUygula() {
   if (!ortam) return;
   // Konuşurken ve kornada dinleme susar, yoksa ses hoparlörden mikrofona dönüp öter
-  ortam.dinleKazanc.gain.value = konusuyor || kornaCaliyor ? 0 : ayar.dinleSes / 100;
+  const kuyruk = ayar.gelenTemiz ? kuyrukBitis - performance.now() : 0;
+  if (kuyruk > 0) setTimeout(kazancUygula, kuyruk + 1);
+  ortam.dinleKazanc.gain.value = konusuyor || kornaCaliyor || kuyruk > 0 ? 0 : ayar.dinleSes / 100;
   ortam.hopKazanc.gain.value = ayar.hopSes / 100;
   ortam.mikKazanc.gain.value = konusuyor ? 1 : 0;
   ortam.kornaKazanc.gain.value = kornaCaliyor ? 0.35 : 0;
@@ -84,7 +100,7 @@ const hoparlorUyar = () => { if (!ayar.hopVar) bildir("Robotta hoparlör takıl�
 async function konus(acik) {
   konusIstek = acik;
   if (!acik) {
-    if (konusuyor) { konusuyor = false; kazancUygula(); sesCiz(); }
+    if (konusuyor) { konusuyor = false; kuyrukBitis = performance.now() + KUYRUK_MS; kazancUygula(); sesCiz(); }
     return;
   }
   if (!sesDur.cikis) return bildir(sesNedeni());
@@ -131,7 +147,7 @@ let kornaIstek = false;
 async function korna(acik) {
   kornaIstek = acik;
   if (!acik) {
-    if (kornaCaliyor) { kornaCaliyor = false; kazancUygula(); sesCiz(); }
+    if (kornaCaliyor) { kornaCaliyor = false; kuyrukBitis = performance.now() + KUYRUK_MS; kazancUygula(); sesCiz(); }
     return;
   }
   if (!sesDur.cikis) return bildir(sesNedeni());
@@ -139,6 +155,29 @@ async function korna(acik) {
   hoparlorUyar();
   kornaCaliyor = true; kazancUygula(); sesCiz();
 }
+
+// --- Yankı ve gürültü engelleme: 0 Hiç, 1 Az, 2 Çok
+
+function gelenTemizSec(duzey) {
+  ayar.gelenTemiz = duzey; ayarYaz(); temizUygula();
+}
+function gelenTemizDegistir() {
+  gelenTemizSec((ayar.gelenTemiz + 1) % DUZEYLER.length);
+  bildir("Robottan gelen seste gürültü engelleme: " + DUZEYLER[ayar.gelenTemiz]);
+}
+function temizUygula() {
+  ortam?.gelenTemiz.port.postMessage(ayar.gelenTemiz);
+  ortam?.gidenTemiz.port.postMessage(ayar.gidenTemiz);
+  kazancUygula();
+  [...$("gelenTemiz").children].forEach((b, i) => b.classList.toggle("secili", i === ayar.gelenTemiz));
+}
+DUZEYLER.forEach((ad, i) => {
+  const b = document.createElement("button");
+  b.textContent = ad;
+  b.addEventListener("click", () => gelenTemizSec(i));
+  $("gelenTemiz").append(b);
+});
+temizUygula();
 
 // --- Görünüm
 
