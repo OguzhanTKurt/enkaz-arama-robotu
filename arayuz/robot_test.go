@@ -57,7 +57,7 @@ func TestHalCoz(t *testing.T) {
 		yeni  bool
 	}{
 		"guncel":        {robotCiktisi("1.0.0", pico, true, d), nil, false},
-		"elle kurulmus": {"\n" + strings.SplitN(robotCiktisi("", "", false, d), "\n", 2)[1], []string{"motor kartı", "piyasa modu"}, false},
+		"elle kurulmus": {"\n" + strings.SplitN(robotCiktisi("", "", false, d), "\n", 2)[1], []string{"motor kartı", "ses paketleri"}, false},
 		"eski":          {robotCiktisi("1.0.0", pico, true, eski), []string{"Pi"}, false},
 		"pico kalmis":   {robotCiktisi(surum, "", true, d), []string{"motor kartı"}, false},
 		"robot yeni":    {robotCiktisi("99.0.0", "", false, eski), nil, true},

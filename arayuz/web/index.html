@@ -47,6 +47,11 @@
       </div>
       <input type="range" id="isik" min="5" max="100" step="5" aria-label="Işık parlaklığı">
     </section>
+    <section data-bakim hidden>
+      <h2>Drift modu <em id="driftHal"></em></h2>
+      <button id="bDrift" class="genis">Drift</button>
+      <label class="not">Sertlik <b id="driftSertY"></b><input type="range" id="driftSert" min="0" max="100" step="10"></label>
+    </section>
     <section>
       <h2>Kayıt</h2>
       <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
@@ -88,7 +93,7 @@
       <label class="not secim"><input type="checkbox" id="hopVar"> Robotta hoparlör takılı</label>
       <p class="not" id="sesNot"></p>
     </section>
-    <section>
+    <section data-bakim hidden>
       <h2>Piyasa modu <em id="piyasaHal"></em></h2>
       <button id="bPiyasa" class="genis">Telefondan müzik</button>
       <div id="gucAlani" hidden>
@@ -120,7 +125,7 @@
     <label>Görüntüyü 180° çevir<input id="aCevir" type="checkbox"></label>
     <label>Nişan ve yol çizgileri<input id="aCizgi" type="checkbox"></label>
     <p class="not">Yol çizgileri göz kararıdır, mesafe ölçmez.</p>
-    <label>Geliştirici modu (müziği %100'ün üstüne çıkarma)<input id="aGelistirici" type="checkbox"></label>
+    <label data-bakim hidden>Geliştirici modu (müziği %100'ün üstüne çıkarma)<input id="aGelistirici" type="checkbox"></label>
     <h3>Bu bilgisayarın sesi</h3>
     <label>Mikrofon (T ile konuşurken)<select id="aGiris"></select></label>
     <div class="cubuk"><div id="aSeviye"></div></div>
@@ -128,11 +133,26 @@
     <button type="button" id="bIzin" hidden>Mikrofona izin ver</button>
     <label>Hoparlör (robotu dinlerken)<select id="aCikis"></select></label>
     <div class="satir dene"><button type="button" id="bDene">Dene</button><p class="not" id="aHopNot"></p></div>
+    <h3>Servis</h3>
+    <label>Bakım modu<button type="button" id="bBakim">Aç</button></label>
     <div class="satir">
       <button type="button" id="bFfplay">Görüntüyü ayrı pencerede aç</button>
       <span class="bosluk"></span>
       <button value="vazgec" formnovalidate>Vazgeç</button>
       <button id="aKaydet" value="kaydet" class="ana">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dBakim">
+  <form id="bakimForm">
+    <h2>Bakım modu</h2>
+    <label>Şifre<input id="bSifre" autocomplete="off" spellcheck="false" autofocus></label>
+    <p class="not" id="bakimNot"></p>
+    <div class="satir">
+      <span class="bosluk"></span>
+      <button type="button" id="bVazgec">Vazgeç</button>
+      <button class="ana">Aç</button>
     </div>
   </form>
 </dialog>
@@ -187,8 +207,10 @@
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>
-      <h3>Piyasa modu</h3>
-      <p>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Sesi telefonun ses tuşlarıyla ayarla, robot müziği kısmaz. Yetmezse Ayarlar'dan (O) Geliştirici modunu aç: müzik %150'ye kadar güçlenir. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. Robota kurulumunu Güncelle düğmesi yapar.</p>
+      <h3 data-bakim hidden>Drift modu</h3>
+      <p data-bakim hidden>Hızı %80 ya da %100 yap, W ile giderken A ya da D'ye bas: iç tekerlekler ters döner, arka dışa savrulur. Sertlik iç tekerleğin ters gücüdür. Tuşları bırakınca robot en çok yarım saniye süzülür, Boşluk hemen durdurur. Kaygan ve düz zemin ister. Uzun süre dönme, motorlar ısınır.</p>
+      <h3 data-bakim hidden>Piyasa modu</h3>
+      <p data-bakim hidden>Robotu Bluetooth hoparlör yapar. Düğmeye bas, telefonun Bluetooth ayarından <b>Enkaz Robotu</b>'nu seç, şarkıyı telefondan aç. Sesi telefonun ses tuşlarıyla ayarla, robot müziği kısmaz. Yetmezse Ayarlar'dan (O) Geliştirici modunu aç: müzik %150'ye kadar güçlenir. T ile konuşurken ve kornada müzik susar, bitince sürer. Kapatınca robotun Bluetooth'u da kapanır. Robota kurulumunu Güncelle düğmesi yapar.</p>
       <h3>Güncelleme</h3>
       <p>Güncelle düğmesi sarıysa yenilik vardır. Basınca robot durur; program yeni sürümü GitHub'dan indirir, sonra Cat6 üzerinden robotu da yeniler. Bilgisayar internete bağlı olmalı. Robot o sırada bağlı değilse program yenilenir, robot bağlanınca düğme yeniden sarı olur. İşlem yarıda kalırsa eski sürüm çalışmaya devam eder. Motor yönleri değişmez. Kurulu sürümler sağ altta yazar.</p>
       <h3>Kayıtlar</h3>
@@ -197,10 +219,12 @@
     <div class="satir"><span class="bosluk"></span><button class="ana" autofocus>Kapat</button></div>
   </form>
 </dialog>
+<script src="drift.js"></script>
 <script src="surus.js"></script>
 <script src="aygit.js"></script>
 <script src="ses.js"></script>
 <script src="piyasa.js"></script>
+<script src="bakim.js"></script>
 <script src="guncelle.js"></script>
 </body>
 </html>

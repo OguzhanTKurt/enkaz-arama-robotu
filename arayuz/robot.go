@@ -128,7 +128,7 @@ func halCoz(cikti string, dosyalar map[string][]byte) (h robotHali) {
 		h.Eksik = append(h.Eksik, "motor kartı")
 	}
 	if !b.Piyasa {
-		h.Eksik = append(h.Eksik, "piyasa modu")
+		h.Eksik = append(h.Eksik, "ses paketleri")
 	}
 	return h
 }

@@ -1,4 +1,3 @@
-1.5.1
-Müziğin kısık gelmesi düzeltildi: robottaki PipeWire telefonun sesini kapıp %40 düzeyle çalıyordu, artık kapalı.
-Telefon bağlı olup müziği gelmiyorsa ya da ses kartını başka program tutuyorsa ekranda yazar.
-Robotun yazılımı eskiyse güncelleme penceresi kendiliğinden açılır.
+1.6.0
+Ayarlar bölümüne servis için şifreli bakım modu eklendi.
+Güncelleme penceresindeki yazılar sadeleşti.
