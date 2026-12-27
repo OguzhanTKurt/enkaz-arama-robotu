@@ -98,8 +98,12 @@ def baska_calan(bizim) -> str:
         try:
             with open(yol) as dosya:
                 pid = re.search(r"^owner_pid\s*: (\d+)", dosya.read(), re.M)
-            if pid and int(pid.group(1)) != bizim:
-                with open(f"/proc/{pid.group(1)}/comm") as dosya:
+            if not pid:
+                continue
+            with open(f"/proc/{pid.group(1)}/status") as dosya:      # kartı iş parçacığı açmış olabilir
+                surec = re.search(r"^Tgid:\s*(\d+)", dosya.read(), re.M).group(1)
+            if int(surec) != bizim:
+                with open(f"/proc/{surec}/comm") as dosya:
                     return dosya.read().strip()
         except OSError:
             continue
@@ -199,6 +203,7 @@ class Piyasa(threading.Thread):
         self.istek = self.acik = False
         self.uyan = threading.Event()
         self.telefon = self.hata = ""
+        self.sapan = ""                 # bağlı ama sesi bize gelmeyen telefon
         self.pcm = None                 # (yol, örnek/s, kanal)
         self.telefon_ses = None         # %, telefonun ses tuşlarıyla ayarlanan
         self.ajan = None
@@ -219,7 +224,7 @@ class Piyasa(threading.Thread):
 
     def durum(self) -> dict:
         return {"kurulu": self.kurulu(), "acik": self.istek, "hazir": self.acik,
-                "telefon": self.telefon, "telefonSes": self.telefon_ses, "hata": self.hata}
+                "telefon": self.telefon, "telefonSes": self.telefon_ses, "sapan": self.sapan, "hata": self.hata}
 
     def iste(self, acik: bool) -> None:
         self.istek = acik
@@ -244,7 +249,7 @@ class Piyasa(threading.Thread):
         print("Piyasa modu açık", flush=True)
 
     def kapat(self) -> None:
-        self.pcm, self.telefon = None, ""
+        self.pcm, self.telefon, self.sapan = None, "", ""
         if self.ajan:
             self.ajan.kill()            # SIGTERM ile kapanmıyor
             self.ajan.wait()
@@ -277,6 +282,8 @@ class Piyasa(threading.Thread):
                 print(f"Telefon bağlandı, {self.pcm[1]} Hz", flush=True)
             elif bilgi:
                 self.hata = "Telefonun ses biçimi desteklenmiyor"
+        bagli = None if self.telefon else re.search(r"^Device \S+ (.+)$", self.komut("bluetoothctl", "devices", "Connected"), re.M)
+        self.sapan = bagli.group(1) if bagli else ""
         ses = self.pcm and re.search(r"^Volume: (?:L: )?(\d+)",
                                      self.komut("bluealsa-cli", "volume", self.pcm[0]), re.M)
         self.telefon_ses = round(int(ses.group(1)) / 1.27) if ses else None
@@ -395,6 +402,8 @@ class Servis:
             return False
         if self.cikis and not self.cikis.calisiyor():
             self.hata = self.cikis.hata() or "aplay kapandı"
+            if "busy" in self.hata:
+                self.hata = f"kartı başka bir program kullanıyor ({baska_calan(self.cikis.surec.pid) or 'bilinmiyor'})"
             print("Hoparlör hatası:", self.hata, flush=True)
             self.cikis_kapat()
         if self.cikis and self.cikis_muzik != muzik:

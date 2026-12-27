@@ -3,6 +3,7 @@
 
 let calisanSurum = null, yeniSurum = null, guncelleniyor = false;
 let robotHali = null;                       // bağlı robottaki sürüm, bilinmiyorsa null
+let robotSoruldu = false;                   // pencere her açılışta bir kez kendiliğinden sorar
 const DEVAM_SURESI = 90000;                 // ms, program yenilendikten sonra robota kendiliğinden geçme
 
 const robotEski = () => !!robotHali?.eksik?.length;
@@ -21,7 +22,10 @@ function robotGeldi(m) {
   dugmeCiz();
   const devam = +sessionStorage.getItem("robotaDevam");
   sessionStorage.removeItem("robotaDevam");
-  if (robotEski() && !yeniSurum && Date.now() - devam < DEVAM_SURESI && !pencereAcik() && !basili.size) robotBasla();
+  if (!robotEski() || yeniSurum || pencereAcik() || basili.size || kaydedici) return;
+  if (Date.now() - devam < DEVAM_SURESI) robotBasla();
+  else if (!robotSoruldu && !surusMs) robotSor();     // sürüş başladıysa araya girme, düğme sarı kalır
+  robotSoruldu = true;
 }
 
 function robotSor() {

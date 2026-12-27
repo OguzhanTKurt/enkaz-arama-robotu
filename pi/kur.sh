@@ -26,6 +26,8 @@ if [ "${1:-}" = kaldir ]; then
   sudo rm -f /etc/systemd/system/robot-kamera.service /etc/systemd/system/robot-kopru.service \
     /etc/systemd/system/robot-ses.service
   sudo systemctl daemon-reload
+  sudo systemctl --global unmask --quiet pipewire.socket pipewire.service pipewire-pulse.socket \
+    pipewire-pulse.service wireplumber.service pulseaudio.socket pulseaudio.service || true
   echo "Otomatik başlatma kaldırıldı."
   exit 0
 fi
@@ -56,6 +58,24 @@ calani_kapat() {
   fi
 }
 
+# PipeWire ya da PulseAudio varsa telefonu ve ses kartını ses.py'den önce kapar, müziği kendi
+# kısık düzeyinde çalar. Robotta sesi yalnız ses.py kullanır; "kur.sh kaldir" geri açar.
+SES_SUNUCULARI="pipewire.socket pipewire.service pipewire-pulse.socket pipewire-pulse.service \
+wireplumber.service pulseaudio.socket pulseaudio.service"
+sunuculari_kapat() {
+  local birim var="" kisi
+  for birim in $SES_SUNUCULARI; do
+    [ ! -e "/usr/lib/systemd/user/$birim" ] || var="$var $birim"
+  done
+  [ -n "$var" ] || return 0
+  sudo systemctl --global mask --quiet $var
+  for kisi in $(ps -o user:32= -C pipewire,pipewire-pulse,wireplumber,pulseaudio | sort -u); do
+    sudo systemctl --user -M "$kisi@" daemon-reload || true
+    sudo systemctl --user -M "$kisi@" stop $var || true
+  done
+  sudo pkill -x 'pipewire|pipewire-pulse|wireplumber|pulseaudio' || true
+}
+
 piyasa_kur() {
   local paketler="bluez bluez-alsa-utils bluez-tools rfkill"
   if ! command -v bluealsa-cli >/dev/null || ! command -v bt-agent >/dev/null; then
@@ -73,6 +93,7 @@ piyasa_kur() {
   local ayar=/etc/bluetooth/main.conf
   sudo sed -i -E 's/^#?\s*Class\s*=.*/Class = 0x240414/; s/^#?\s*JustWorksRepairing\s*=.*/JustWorksRepairing = always/' "$ayar"
   calani_kapat
+  sunuculari_kapat
   sudo rfkill unblock bluetooth
   sudo usermod -aG audio "$KULLANICI"
   sudo systemctl enable --quiet bluetooth.service bluealsa.service
@@ -104,6 +125,7 @@ servis_yaz robot-kopru "Enkaz robotu komut köprüsü" "/usr/bin/python3 \"$KLAS
 
 if [ "${1:-}" = guncelle ]; then
   calani_kapat
+  sunuculari_kapat
   sudo systemctl daemon-reload
   sudo systemctl enable --quiet $SERVISLER
   sudo systemctl restart $SERVISLER

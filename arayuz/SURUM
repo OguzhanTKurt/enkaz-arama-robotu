@@ -1,3 +1,4 @@
-1.5.0
-Piyasa modunda telefonun sesi ve hoparlöre giden düzey yüzde olarak yazar.
-Ayarlarda Geliştirici modu: açınca müziği %100-%150 arası güçlendiren çubuk çıkar. Kapalıyken müzik %100.
+1.5.1
+Müziğin kısık gelmesi düzeltildi: robottaki PipeWire telefonun sesini kapıp %40 düzeyle çalıyordu, artık kapalı.
+Telefon bağlı olup müziği gelmiyorsa ya da ses kartını başka program tutuyorsa ekranda yazar.
+Robotun yazılımı eskiyse güncelleme penceresi kendiliğinden açılır.
