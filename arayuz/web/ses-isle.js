@@ -25,12 +25,26 @@ class Calar extends AudioWorkletProcessor {
   }
 }
 
+// Mikrofon sesi yalnız sağdan ya da soldan gelebilir: ses hangi kanalda yüksekse o alınır.
+// Toplamak taşırır, ortalamak tek taraflı sesi kısar. Geçiş yumuşaktır, tıkırtı yapmaz.
 class Toplar extends AudioWorkletProcessor {
-  constructor() { super(); this.parca = new Int16Array(320); this.n = 0; }
+  constructor() {
+    super();
+    this.parca = new Int16Array(320); this.n = 0;
+    this.gucSol = this.gucSag = 0; this.hedef = this.pay = 0;   // pay: 0 sol, 1 sağ
+  }
   process([giris]) {
-    const ses = giris[0];
+    const sol = giris[0], sag = giris[1] ?? sol;
     for (let i = 0; i < 128; i++) {
-      const v = ses ? Math.max(-1, Math.min(1, ses[i])) : 0;
+      let v = 0;
+      if (sol) {
+        this.gucSol += (sol[i] ** 2 - this.gucSol) * 0.005;       // yaklaşık 12 ms
+        this.gucSag += (sag[i] ** 2 - this.gucSag) * 0.005;
+        if (this.gucSag > this.gucSol * 2) this.hedef = 1;
+        else if (this.gucSol > this.gucSag * 2) this.hedef = 0;
+        this.pay += Math.max(-0.01, Math.min(0.01, this.hedef - this.pay));
+        v = Math.max(-1, Math.min(1, sol[i] * (1 - this.pay) + sag[i] * this.pay));
+      }
       this.parca[this.n++] = v * 32767;
       if (this.n === 320) {
         this.port.postMessage(this.parca.buffer, [this.parca.buffer]);

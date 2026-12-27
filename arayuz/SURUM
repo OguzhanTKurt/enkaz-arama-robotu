@@ -1,3 +1,3 @@
-1.1.1
-Akımın yanındaki "doğrulanmadı" yazısı kaldırıldı.
-Kılavuza, dururken akım yüksek görünürse ne yapılacağı eklendi.
+1.1.2
+Konuşurken mikrofonun yalnız sağından ya da yalnız solundan gelen ses de robota gidiyor.
+Tek taraftan gelen sesin kısık kalması azaltıldı.

@@ -19,7 +19,8 @@ function ortamKur() {
     const toplar = new AudioWorkletNode(c, "toplar", { numberOfOutputs: 0 });
     const hopKazanc = c.createGain(), mikKazanc = c.createGain(), kornaKazanc = c.createGain();
     mikKazanc.gain.value = kornaKazanc.gain.value = 0;
-    mikKazanc.connect(hopKazanc);
+    // Tarayıcı iki kanalı ortalayabilir, tek taraflı ses yarıya iner: düzeyi eşitle
+    mikKazanc.connect(c.createDynamicsCompressor()).connect(hopKazanc);
     kornaKazanc.connect(hopKazanc);
     hopKazanc.connect(toplar);
     for (const hz of [420, 525]) {
@@ -89,7 +90,7 @@ async function konus(acik) {
   if (!mikrofon) {
     try {
       mikrofon = await navigator.mediaDevices.getUserMedia(
-        { audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        { audio: { channelCount: 2, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       o.c.createMediaStreamSource(mikrofon).connect(o.mikKazanc);
     } catch (h) {
       return bildir(h.name === "NotFoundError" ? "Bilgisayarda mikrofon bulunamadı."
