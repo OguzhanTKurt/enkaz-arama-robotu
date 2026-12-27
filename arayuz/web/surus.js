@@ -251,8 +251,10 @@ function ciz() {
     tuval.width = f.displayWidth; tuval.height = f.displayHeight;
     sabitleyici.sifirla();
   }
-  if (ayar.sabitle) {
-    const [sx, sy, sw, sh] = sabitleyici.hesapla(f);
+  let kirpma = null;
+  try { if (ayar.sabitle) kirpma = sabitleyici.hesapla(f); } catch { /* sabitlemeden çiz, görüntü kaybolmasın */ }
+  if (kirpma) {
+    const [sx, sy, sw, sh] = kirpma;
     cizim.drawImage(
       f,
       sx * f.displayWidth, sy * f.displayHeight,
