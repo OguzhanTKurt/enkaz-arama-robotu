@@ -29,9 +29,14 @@ function piyasaCiz() {
   $("gucY").textContent = "%" + ayar.guc;
 }
 
+function piyasaKapat() {
+  if (sesDur.piyasa?.acik) piyasaYolla({ t: "piyasa", acik: false });
+}
+
 // Robot saniyede bir durumunu yollar. Yeniden başladıysa ya da ayar değiştiyse tekrar söylenir.
 function piyasaDurumu() {
   const p = sesDur.piyasa;
+  if (!bakim) piyasaKapat();
   if (p?.guc && p.guc !== ayar.guc) piyasaYolla({ t: "guc", guc: ayar.guc });
   piyasaCiz();
 }

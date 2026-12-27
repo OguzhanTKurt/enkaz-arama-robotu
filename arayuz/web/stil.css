@@ -93,3 +93,7 @@ input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--vurgu); }
 #dAyar .not { overflow-wrap: anywhere; }
 #dAyar .satir.dene { margin-top: 4px; }
 #bIzin { margin: 6px 0; }
+#dBakim { width: min(360px, 92vw); }
+#dBakim label { display: flex; justify-content: space-between; align-items: center; }
+#bSifre { width: 200px; -webkit-text-security: disc; }
+#bakimNot { min-height: 1.4em; margin: 8px 0 0; }

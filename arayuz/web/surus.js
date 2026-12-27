@@ -7,7 +7,7 @@ const GONDERME_MS = 50;
 
 const ayar = Object.assign(
   { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, cizgi: false, parlaklik: 100,
-    dinleSes: 100, hopSes: 80, hopVar: false, gelistirici: false, guc: 100, giris: null, cikis: null, zaman: 0 },
+    dinleSes: 100, hopSes: 80, hopVar: false, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
 let ayarSayaci = 0, ayarGeldi = false;
@@ -27,14 +27,19 @@ function sakliAyar(a) {
 
 const basili = new Set();
 let hiz = ayar.hiz, isikAcik = false, ws = null, durum = null, kopruVar = false, devredildi = false;
-let surusMs = 0;
+let surusMs = 0, bakim = false;                // bakim: bakım modu açık (bakim.js)
 
 // --- Sürüş -----------------------------------------------------------------
 
-// Basılı tuşlardan [sol, sağ] tekerlek yüzdesi
-function tekerlek() {
+// Basılı tuşlardan [ileri, dönüş], her biri -1, 0, 1
+function tusYonu() {
   const y = new Set([...basili].map((k) => YONLER[k]));
-  const ileri = y.has("ileri") - y.has("geri"), donus = y.has("sag") - y.has("sol");
+  return [y.has("ileri") - y.has("geri"), y.has("sag") - y.has("sol")];
+}
+
+// [sol, sağ] tekerlek yüzdesi
+function tekerlek() {
+  const [ileri, donus] = tusYonu();
   if (ileri && donus) {                       // giderken dönüş: iç taraf yavaşlar
     const dis = ileri * hiz, ic = Math.trunc(ileri * hiz * ayar.donus / 100);
     return donus > 0 ? [dis, ic] : [ic, dis];
@@ -45,12 +50,13 @@ function tekerlek() {
 
 function gonder() {
   if (ws?.readyState !== WebSocket.OPEN) return;
-  const [sol, sag] = tekerlek();
+  const [sol, sag] = drift.acik ? driftAdimi(...tusYonu(), hiz, ayar.driftSert, performance.now()) : tekerlek();
   ws.send(JSON.stringify({ t: "s", sol, sag, led: isikAcik ? ayar.parlaklik : 0 }));
 }
 
 function dur() {
   basili.clear();
+  driftSifirla();                              // drift açıkken de süzülmeden durur
   tuslariCiz();
   gonder();
 }
@@ -60,7 +66,7 @@ function tuslariCiz() {
   document.querySelectorAll("[data-yon]").forEach((e) => e.classList.toggle("basili", y.has(e.dataset.yon)));
 }
 
-const pencereAcik = () => $("dAyar").open || $("dKilavuz").open || $("dGuncelle").open;
+const pencereAcik = () => $("dAyar").open || $("dKilavuz").open || $("dGuncelle").open || $("dBakim").open;
 
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -161,7 +167,7 @@ function motorCiz(id, v) {
 function goster() {
   const picoVar = kopruVar && durum[0] === 1;
   // Bağlantı yokken basılı kalan tuş, bağlantı gelince robotu birden yürütmesin
-  if (!kopruVar && basili.size) { basili.clear(); tuslariCiz(); }
+  if (!kopruVar) { driftSifirla(); if (basili.size) { basili.clear(); tuslariCiz(); } }
   cip("cKopru", kopruVar);
   if (kopruVar !== kopruOnceki) { kopruOnceki = kopruVar; if (!guncelleniyor) robotHali = null; dugmeCiz(); }
   cip("cPico", kopruVar ? picoVar : null);

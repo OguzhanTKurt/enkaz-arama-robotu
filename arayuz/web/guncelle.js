@@ -33,7 +33,7 @@ function robotSor() {
   if (kaydedici) return bildir("Önce video kaydını bitir (R).");
   guncellePenceresi("Robot güncellenecek", `Yenilenecek: ${robotHali.eksik.join(", ")}.\n\n`
     + "Robot durur, birkaç dakika sürebilir. Bitene kadar Cat6'yı ve XT60'ı çekme. Motor yönleri değişmez."
-    + (robotHali.eksik.includes("piyasa modu") ? " Piyasa modu için bilgisayar internete bağlı olmalı." : ""), null, true);
+    + (robotHali.eksik.includes("ses paketleri") ? " Ses paketleri için bilgisayar internete bağlı olmalı." : ""), null, true);
 }
 
 function robotBasla() {
@@ -44,6 +44,8 @@ function robotBasla() {
 }
 
 function robotAdimi(m) {
+  // Robottaki betik paketlerin adını modun adıyla yazar, burada görünmesin
+  for (const a of ["adim", "hata"]) m[a] &&= m[a].replace("Piyasa modu", "Ses paketleri").replace(" (Bluetooth paketleri iniyor)", "");
   if (m.bitti) {
     guncelleniyor = false;
     if (!m.hata) robotHali = null;
