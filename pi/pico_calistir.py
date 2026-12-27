@@ -122,10 +122,17 @@ def yonler(metin: str) -> tuple:
                  for ad in ("SOL", "SAG"))
 
 
-def yukle(fd: int) -> None:
-    if dosya_oku(fd, "ayar.py") is None:        # varsa Pico'daki yönler korunur
-        dosya_yaz(fd, "ayar.py", (KLASOR / "ayar.py").read_bytes())
-    dosya_yaz(fd, "main.py", (KLASOR / "main.py").read_bytes())
+def yukle(fd: int):
+    """main.py'yi yeniler. Değiştirdiyse önceki içeriği, değiştirmediyse None döner."""
+    ayar = KLASOR / "ayar.py"                   # arayüzden güncellerken bulunmayabilir
+    if ayar.exists() and dosya_oku(fd, "ayar.py") is None:   # varsa Pico'daki yönler korunur
+        dosya_yaz(fd, "ayar.py", ayar.read_bytes())
+    eski, yeni = dosya_oku(fd, "main.py"), (KLASOR / "main.py").read_bytes()
+    if eski == yeni:
+        print("Pico'daki ana kod zaten güncel.", flush=True)
+        return None
+    dosya_yaz(fd, "main.py", yeni)
+    return eski
 
 
 def cevir(fd: int, taraf: str) -> None:
@@ -161,6 +168,16 @@ def yeniden_baslat(fd: int) -> bool:
     return False
 
 
+def geri_al(fd: int, eski: bytes) -> bool:
+    """Yeni ana kod cevap vermediyse öncekini geri koyar."""
+    try:
+        ham_repl(fd)
+        dosya_yaz(fd, "main.py", eski)
+        return yeniden_baslat(fd)
+    except (PicoHatasi, TimeoutError, OSError):
+        return False
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Pi üzerinden Pico'yu güncelle")
     alt = p.add_subparsers(dest="is_", required=True)
@@ -176,7 +193,7 @@ def main() -> int:
     signal.signal(signal.SIGHUP, lambda *_: sys.exit(1))
     subprocess.run(["sudo", "systemctl", "stop", "robot-kopru"], check=True)
     seri = kopru.SeriPort()
-    sonuc = 1
+    sonuc, eski = 1, None
     try:
         seri.ac(time.monotonic())
         if seri.fd is None:
@@ -186,7 +203,7 @@ def main() -> int:
             if a.is_ == "calistir":
                 kos(seri.fd, Path(a.dosya).read_bytes(), yaz=True)
             elif a.is_ == "yukle":
-                yukle(seri.fd)
+                eski = yukle(seri.fd)
             else:
                 cevir(seri.fd, a.taraf)
             sonuc = 0
@@ -197,6 +214,9 @@ def main() -> int:
         finally:
             if yeniden_baslat(seri.fd):
                 print("Pico yeniden başladı, cevap veriyor.", flush=True)
+            elif eski is not None and geri_al(seri.fd, eski):
+                print("Yeni ana kod çalışmadı, Pico'ya eskisi geri kondu.", flush=True)
+                sonuc = 1
             else:
                 print("Pico yeniden başlamadı. XT60'ı çekip tak.", flush=True)
                 sonuc = 1

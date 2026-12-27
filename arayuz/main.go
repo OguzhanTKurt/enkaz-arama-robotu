@@ -7,11 +7,13 @@
 //	durum   Pi köprüsü -UDP-> burası -WebSocket-> ekran
 //	kamera  Pi -TCP 5000, H.264-> burası -WebSocket-> ekran (WebCodecs çözer)
 //	ses     Pi <-TCP 5001, ham PCM-> burası <-WebSocket-> ekran
+//	yazılım burası -ssh-> Pi -USB-> Pico (Güncelle düğmesi, robot.go)
 //
 // Ekran 200 ms susarsa (donma, simge durumuna küçültme) robota "dur" gider.
 //
 // Windows programını çıkarmak (her işletim sisteminden):
 //
+//	cp ../pi/*.py ../pi/*.sh ../pico/main.py robot/
 //	GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o EnkazRobotu.exe .
 //
 // Simge rsrc_windows_amd64.syso içindedir; winres/ değişirse: go-winres make --arch amd64
@@ -122,6 +124,8 @@ type sunucu struct {
 	kaynak        string // GitHub yayın adresi
 	http          *http.Server
 	guncelleniyor atomic.Bool
+	sshEk         []string
+	robotBakiyor  sync.Mutex
 	sonHata       string // pencere kopukken biten güncellemenin hatası
 }
 
@@ -253,6 +257,8 @@ func (e *ekran) oku() {
 			go e.sunucu.denetle(e, true)
 		case "guncelle":
 			go e.sunucu.guncelle(e)
+		case "robotGuncelle":
+			go e.sunucu.robotGuncelle(e)
 		case "dinle":
 			e.dinle = k.Acik
 			e.sesYolla(dinlePaketi(k.Acik))
@@ -290,6 +296,7 @@ func (e *ekran) surus() {
 	defer sayac.Stop()
 	var acilis, sonCevap time.Time
 	var durum []int
+	bagliydi := false
 	birak := true // bağlantı yeni kuruldu: tuşlar bir kez bırakılmadan robot yürümesin
 	tampon := make([]byte, 256)
 	for tur := 0; ; tur++ {
@@ -348,6 +355,10 @@ func (e *ekran) surus() {
 		}
 		if tur%2 == 0 {
 			bagli := time.Since(sonCevap) < kopruSustu
+			if bagli && !bagliydi {
+				go e.sunucu.robotBak(e)
+			}
+			bagliydi = bagli
 			m := map[string]any{"t": "durum", "kopru": bagli}
 			if bagli {
 				m["d"] = durum
@@ -466,10 +477,11 @@ func main() {
 	pi := flag.String("pi", "192.168.50.2", "Pi'nin adresi")
 	pencere := flag.Bool("pencere", true, "pencereyi kendisi açsın")
 	kaynak := flag.String("kaynak", yayinAdresi, "güncellemelerin alındığı yayın adresi")
+	sshEk := flag.String("ssh-ek", "", "ssh'a eklenecek seçenekler (deneme için)")
 	devral := flag.String("devral", "", "güncellemeden sonra devralınacak adres (program kendisi verir)")
 	flag.Parse()
 
-	s := &sunucu{varsayilan: *pi, kaynak: *kaynak, sonEkran: time.Now().Add(25 * time.Second)}
+	s := &sunucu{varsayilan: *pi, kaynak: *kaynak, sshEk: ekParca(*sshEk), sonEkran: time.Now().Add(25 * time.Second)}
 	acildi := false
 	if *devral != "" { // eski sürüm adresi az önce bıraktı
 		s.adres = *devral

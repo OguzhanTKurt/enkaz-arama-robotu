@@ -5,6 +5,7 @@
 #   bash kur.sh          kur ve başlat
 #   bash kur.sh ses      yalnız ses servisini kur (sürüş ve kamera durmaz)
 #   bash kur.sh piyasa   Bluetooth hoparlör (piyasa modu) için gerekenleri kur
+#   bash kur.sh guncelle dosyalar yenilendi: servisleri yeniden yaz ve başlat (guncelle.py)
 #   bash kur.sh kaldir   otomatik başlatmayı kaldır
 #
 # Durum:   systemctl status robot-kamera robot-kopru robot-ses
@@ -56,6 +57,7 @@ piyasa_kur() {
       vekil="-o Acquire::http::Proxy=socks5h://127.0.0.1:1080 -o Acquire::https::Proxy=socks5h://127.0.0.1:1080"
     fi
     local apt="sudo DEBIAN_FRONTEND=noninteractive apt-get -q -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 $vekil"
+    sudo dpkg --configure -a   # önceki kurulum yarıda kaldıysa
     $apt update
     $apt install -y --no-install-recommends $paketler
   fi
@@ -82,7 +84,7 @@ if [ "${1:-}" = ses ] || [ "${1:-}" = piyasa ]; then
   sudo systemctl restart robot-ses.service
   if [ "$1" = piyasa ]; then
     sleep 5
-    bluetoothctl list | grep -q Controller || { echo "HATA: Pi'nin Bluetooth'u görünmüyor." >&2; exit 1; }
+    [ -n "$(bluetoothctl list)" ] || { echo "HATA: Pi'nin Bluetooth'u görünmüyor." >&2; exit 1; }
     systemctl is-active --quiet bluealsa robot-ses || { echo "HATA: Ses servisi başlamadı." >&2; exit 1; }
     echo "Piyasa modu kuruldu."
     exit 0
@@ -92,6 +94,13 @@ if [ "${1:-}" = ses ] || [ "${1:-}" = piyasa ]; then
 fi
 servis_yaz robot-kamera "Enkaz robotu kamera yayını" "/usr/bin/bash \"$KLASOR/kamera_yayin.sh\""
 servis_yaz robot-kopru "Enkaz robotu komut köprüsü" "/usr/bin/python3 \"$KLASOR/kopru.py\""
+
+if [ "${1:-}" = guncelle ]; then
+  sudo systemctl daemon-reload
+  sudo systemctl enable --quiet $SERVISLER
+  sudo systemctl restart $SERVISLER
+  exit 0
+fi
 
 # Pico USB yerine UART ile bağlanırsa diye UART'ı aç, aynı hattı kullanan Linux seri konsolunu kapat
 sudo raspi-config nonint do_serial_hw 0

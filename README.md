@@ -119,7 +119,7 @@ Her aşamanın yapılacaklar listesi: [`docs/yol-haritasi.md`](docs/yol-haritasi
 └── docs/    Mimari, donanım, güç hattı, yol haritası, ölçüm sonuçları
 ```
 
-Sürüş arayüzünün son hâli: [EnkazRobotu.exe](../../releases/latest/download/EnkazRobotu.exe). Program yeni sürümleri üstteki **Güncelle** düğmesiyle kendisi indirir.
+Sürüş arayüzünün son hâli: [EnkazRobotu.exe](../../releases/latest/download/EnkazRobotu.exe). Üstteki **Güncelle** düğmesi programı GitHub'dan, robotu (Pi ve Pico) da Cat6 üzerinden yeniler.
 Yeni sürüm yayımlamak için `arayuz/SURUM` dosyasındaki numara artırılır ve altına değişiklikler yazılır; main'e birleşince Windows'ta denenip yayımlanır.
 
 ## Ekip
