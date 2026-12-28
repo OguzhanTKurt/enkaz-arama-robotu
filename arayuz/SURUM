@@ -1,4 +1,3 @@
-1.11.0
-Yeni görünüm: motorların gücü ve akımı sürüş tuşlarının iki yanında, batarya ve sıcaklık bir arada, bütün aç/kapat düğmeleri anahtar biçiminde.
-"Boşluk dur" kutusu ekrandan kalktı. Boşluk tuşu robotu yine durdurur.
+1.11.1
+Sabitleme gücü çubuğunu tutarken görüntünün tamamı görünür, o güçte kaybolacak kenarlar kararıp çerçevelenir. Bırakınca görüntü normale döner.
 Robot tarafı değişmedi.
