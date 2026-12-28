@@ -251,3 +251,21 @@ func TestRobotGuncelleme(t *testing.T) {
 		t.Errorf("%v %s", err, cikti)
 	}
 }
+
+func TestIsiCoz(t *testing.T) {
+	d := isiCoz("H,52.1,")
+	if d == nil || d[0] == nil || *d[0] != 52.1 || d[1] != nil {
+		t.Fatalf("Pico bilinmiyorken: %v", d)
+	}
+	if d := isiCoz("H,52.1,38.5"); d == nil || d[1] == nil || *d[1] != 38.5 {
+		t.Fatalf("ikisi de varken: %v", d)
+	}
+	for _, s := range []string{"", "T,1,0,0,0,12000,0,0", "H,1"} {
+		if isiCoz(s) != nil {
+			t.Fatalf("%q kabul edildi", s)
+		}
+	}
+	if durumCoz("H,52.1,38.5") != nil {
+		t.Fatal("sıcaklık paketi sürüş durumu sanıldı")
+	}
+}

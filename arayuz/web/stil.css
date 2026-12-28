@@ -29,7 +29,7 @@ button:disabled { opacity: .45; }
 button.ana { background: var(--vurgu); color: #1d1400; font-weight: 600; }
 button.ana:hover { background: #ffc454; }
 button.genis { width: 100%; display: flex; justify-content: space-between; align-items: center; }
-button.genis + button.genis { margin-top: 6px; }
+button.genis ~ button.genis { margin-top: 6px; }
 button.yazi { background: none; color: var(--soluk); padding: 6px 0 0; font-size: 12.5px; text-align: left; overflow-wrap: anywhere; }
 button.acik { border-color: var(--vurgu); color: var(--vurgu); }
 :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
@@ -46,6 +46,7 @@ input[type=range] { width: 100%; accent-color: var(--vurgu); margin: 10px 0 0; }
 .kademe button { padding: 7px 0; font-variant-numeric: tabular-nums; }
 .kademe button.secili { background: var(--vurgu); color: #1d1400; font-weight: 600; }
 .cubuk { height: 10px; border-radius: 5px; background: #0f1215; overflow: hidden; }
+.cubukYazi { display: flex; align-items: center; gap: 8px; } .cubukYazi .cubuk { flex: 1; } .cubukYazi output { font-size: 12.5px; color: var(--soluk); }
 .cubuk div { height: 100%; width: 0; background: var(--iyi); }
 .cubuk div.kotu { background: var(--kotu); }
 .motor { display: grid; grid-template-columns: 30px 1fr 46px; gap: 8px; align-items: center; margin-bottom: 7px; }
@@ -53,12 +54,11 @@ input[type=range] { width: 100%; accent-color: var(--vurgu); margin: 10px 0 0; }
 .ikiYon { height: 8px; background: linear-gradient(90deg, #0f1215 calc(50% - 1px), var(--soluk) calc(50% - 1px), var(--soluk) calc(50% + 1px), #0f1215 calc(50% + 1px)); border-radius: 4px; position: relative; overflow: hidden; }
 .ikiYon div { position: absolute; top: 0; bottom: 0; background: var(--vurgu); }
 .akim { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; color: var(--soluk); font-size: 13px; }
-.akim output { flex: 1; text-align: right; }
+.akim output { flex: 1; text-align: right; } .akim output.kotu { color: var(--kotu); font-weight: 600; }
 em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--vurgu); }
 .iyiYazi { color: var(--iyi); }
 aside label.not { display: block; margin: 8px 0; }
 aside label.not input[type=range] { margin-top: 4px; }
-.secim input { width: 15px; height: 15px; vertical-align: -3px; }
 .cubuk.ince { height: 5px; margin-top: 6px; }
 #sahne { position: relative; background: #000; border-radius: 10px; overflow: hidden; }
 #goruntu { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -99,4 +99,4 @@ input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--vurgu); }
 #bSifre { width: 200px; -webkit-text-security: disc; }
 #bakimNot { min-height: 1.4em; margin: 8px 0 0; }
 aside section > label.not:last-child { margin-bottom: 0; }
-#sabitGucAlani { margin: 4px 0; }
+#sabitGucAlani { margin: 6px 0 10px; }

@@ -1,5 +1,6 @@
-1.9.0
-Yankı ve gürültü engelleme: sağdaki Ses bölümünde Hiç / Az / Çok (N tuşu). Robot yanındayken ses dönüp ötmez, motor sesi ve cızırtı azalır.
-Senin mikrofonundan robota giden ses için ayrı seçenek Ayarlar'da.
-Zayıf ses ararken Hiç'i seç, ses olduğu gibi gelir.
-Robot tarafı değişmedi.
+1.10.0
+Raspberry Pi'nin ve Pico'nun sıcaklığı sağ panelde görünüyor. Pi 80 °C'yi geçerse uyarı çıkıyor.
+Batarya çubuğunun yanında yüzde yazıyor.
+Kayıt ve görüntü bölümündeki düğmeler birbirinden ayrıldı.
+"Robotta hoparlör takılı" kutusu kalktı, hoparlör hep takılı sayılıyor.
+Robot tarafı da yenilenir.

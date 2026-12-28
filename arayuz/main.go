@@ -33,6 +33,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -49,6 +50,7 @@ const (
 	ekranSustu    = 200 * time.Millisecond
 	kopruSustu    = 500 * time.Millisecond
 	soketYenile   = 1500 * time.Millisecond // bu süre cevap gelmezse robota yeniden bağlan
+	isiEskidi     = 5 * time.Second         // sıcaklık bu süre gelmezse gösterilmez
 	kapanmaSuresi = 5 * time.Second         // pencere kapandıktan sonra programın bekleme süresi
 )
 
@@ -296,6 +298,8 @@ func (e *ekran) surus() {
 	defer sayac.Stop()
 	var acilis, sonCevap time.Time
 	var durum []int
+	var isi []*float64 // Pi, Pico
+	var sonIsi time.Time
 	bagliydi := false
 	birak := true // bağlantı yeni kuruldu: tuşlar bir kez bırakılmadan robot yürümesin
 	tampon := make([]byte, 256)
@@ -350,6 +354,8 @@ func (e *ekran) surus() {
 				}
 				if d := durumCoz(string(tampon[:n])); d != nil {
 					durum, sonCevap = d, time.Now()
+				} else if d := isiCoz(string(tampon[:n])); d != nil {
+					isi, sonIsi = d, time.Now()
 				}
 			}
 		}
@@ -362,6 +368,9 @@ func (e *ekran) surus() {
 			m := map[string]any{"t": "durum", "kopru": bagli}
 			if bagli {
 				m["d"] = durum
+				if time.Since(sonIsi) < isiEskidi {
+					m["isi"] = isi
+				}
 			}
 			e.json(m)
 		}
@@ -378,6 +387,21 @@ func durumCoz(s string) []int {
 	for i, a := range alan[1:] {
 		if _, err := fmt.Sscanf(a, "%d", &d[i]); err != nil {
 			return nil
+		}
+	}
+	return d
+}
+
+// isiCoz: H,<Pi>,<Pico> sıcaklıkları, °C; boş alan nil olur.
+func isiCoz(s string) []*float64 {
+	alan := strings.Split(strings.TrimSpace(s), ",")
+	if len(alan) != 3 || alan[0] != "H" {
+		return nil
+	}
+	d := make([]*float64, 2)
+	for i, a := range alan[1:] {
+		if v, err := strconv.ParseFloat(a, 64); err == nil && v > -60 && v < 200 {
+			d[i] = &v
 		}
 	}
 	return d
