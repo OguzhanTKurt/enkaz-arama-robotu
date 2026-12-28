@@ -72,7 +72,6 @@ addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.code === "Space" && !pencereAcik()) {
     e.preventDefault();
-    $("tDur").classList.add("basili");
     return dur();
   }
   if (pencereAcik()) return;
@@ -92,12 +91,12 @@ addEventListener("keydown", (e) => {
      KeyO: ayarAc, KeyH: kilavuzAc, KeyM: dinleDegistir, KeyN: gelenTemizDegistir })[e.code]?.();
 });
 addEventListener("keyup", (e) => {
-  if (e.code === "Space") { $("tDur").classList.remove("basili"); if (!pencereAcik()) e.preventDefault(); }
+  if (e.code === "Space" && !pencereAcik()) e.preventDefault();
   if (e.code === "KeyT") konus(false);
   if (e.code === "KeyK") korna(false);
   if (basili.delete(e.code)) { tuslariCiz(); gonder(); }
 });
-addEventListener("blur", () => { dur(); konus(false); korna(false); $("tDur").classList.remove("basili"); });
+addEventListener("blur", () => { dur(); konus(false); korna(false); });
 document.addEventListener("visibilitychange", dur);
 addEventListener("contextmenu", (e) => e.preventDefault());
 // Fareyle tıklanan düğme odağı tutmasın, yoksa klavye ona gider
@@ -188,7 +187,7 @@ function isiCiz(id, c, sinir) {
 function motorCiz(id, v) {
   $(id + "Y").textContent = v === null ? "-" : "%" + v;
   const g = Math.abs(v || 0) / 2;
-  $(id).style.cssText = `width:${g}%;left:${v < 0 ? 50 - g : 50}%`;
+  $(id).style.cssText = `height:${g}%;top:${v > 0 ? 50 - g : 50}%`;      // ileri yukarı, geri aşağı
 }
 
 function goster() {
@@ -201,7 +200,8 @@ function goster() {
   const [, failsafe, sol, sag, mv, maSol, maSag] = picoVar ? durum : [0, 0, null, null, -1, -1, -1];
   motorCiz("mSol", sol);
   motorCiz("mSag", sag);
-  $("akim").textContent = picoVar ? `${amper(maSol)}  /  ${amper(maSag)}` : "-";
+  $("akimSol").textContent = picoVar ? amper(maSol) : "-";
+  $("akimSag").textContent = picoVar ? amper(maSag) : "-";
 
   if (mv < 0) volt = null;
   else volt = volt === null ? mv / 1000 : volt * 0.8 + mv / 1000 * 0.2;
@@ -217,7 +217,7 @@ function goster() {
   isiCiz("isiPi", kopruVar ? isi[0] : null, PI_SICAK);
   isiCiz("isiPico", kopruVar ? isi[1] : null, 70);
   $("bataryaDolu").className = dusuk ? "kotu" : "";
-  $("bataryaNot").textContent = volt === null ? (picoVar ? "Ölçülemiyor" : "Ölçüm bekleniyor")
+  $("batarya").title = volt === null ? (picoVar ? "Ölçülemiyor" : "Ölçüm bekleniyor")
     : dusuk ? "Düşük, sürmeyi bırak ve şarj et" : "Yüzde tahmindir, robot durunca yenilenir";
 
   const u = devredildi ? "Arayüz başka bir pencerede açıldı, bu pencereyi kapat"
