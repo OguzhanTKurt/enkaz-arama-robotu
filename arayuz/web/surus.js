@@ -131,7 +131,21 @@ function sabitleDegistir() {
   bildir(ayar.sabitle ? "Görüntü sabitleme açıldı." : "Görüntü sabitleme kapatıldı.");
 }
 $("bSabitle").addEventListener("click", sabitleDegistir);
-$("sabitGuc").addEventListener("input", (e) => { ayar.sabitGuc = +e.target.value; ayarYaz(); ayarUygula(); });
+// Güç ayarlanırken görüntü kırpılmaz, kaybolacak kenarlar çerçeve olarak görünür (ciz)
+let gucAyarlaniyor = false, gucSuresi = 0;
+function gucGoster(kalsin) {
+  gucAyarlaniyor = true;
+  clearTimeout(gucSuresi);
+  if (!kalsin) gucSuresi = setTimeout(() => { gucAyarlaniyor = false; }, 700);
+}
+let gucTutuluyor = false;
+$("sabitGuc").addEventListener("pointerdown", () => { gucTutuluyor = true; gucGoster(true); });
+for (const olay of ["pointerup", "pointercancel", "blur"]) {
+  addEventListener(olay, () => { if (gucTutuluyor) { gucTutuluyor = false; gucGoster(false); } });
+}
+$("sabitGuc").addEventListener("input", (e) => {
+  ayar.sabitGuc = +e.target.value; ayarYaz(); ayarUygula(); gucGoster(gucTutuluyor);
+});
 
 // --- Bağlantı ve göstergeler -------------------------------------------------
 
@@ -271,6 +285,19 @@ function kare(veri) {
   } catch { /* anahtar kare bekleniyor */ }
 }
 
+// pay: her kenardan kaybolan oran. O kenarları karartır, kalan kısmı çerçeveler.
+function kaybolaniCiz(pay) {
+  const { width: g, height: y } = tuval, x0 = g * pay, y0 = y * pay;
+  cizim.beginPath();
+  cizim.rect(0, 0, g, y);
+  cizim.rect(x0, y0, g - 2 * x0, y - 2 * y0);
+  cizim.fillStyle = "#000a";
+  cizim.fill("evenodd");
+  cizim.strokeStyle = "#ffb224";
+  cizim.lineWidth = g / 400;
+  cizim.strokeRect(x0, y0, g - 2 * x0, y - 2 * y0);
+}
+
 function ciz() {
   const f = bekleyen;
   bekleyen = null;
@@ -281,7 +308,10 @@ function ciz() {
   }
   let kirpma = null;
   try { if (ayar.sabitle) kirpma = sabitleyici.hesapla(f); } catch { /* sabitlemeden çiz, görüntü kaybolmasın */ }
-  if (kirpma) {
+  if (kirpma && gucAyarlaniyor) {
+    cizim.drawImage(f, 0, 0);
+    kaybolaniCiz(eisKirpma(ayar.sabitGuc) / 2);
+  } else if (kirpma) {
     const [sx, sy, sw, sh] = kirpma;
     cizim.drawImage(
       f,
