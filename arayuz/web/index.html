@@ -7,8 +7,20 @@
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
+<svg hidden>
+  <symbol id="i-kilavuz" viewBox="0 0 24 24"><path d="M12 6v14M12 6C10 4.7 7 4.2 3.5 4.200V18c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.200C17 4.2 14 4.7 12 6"/></symbol>
+  <symbol id="i-ayar" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-isik" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15C6.5 13.7 5.5 11.8 5.5 9.500a6.5 6.5 0 0 1 13 0c0 2.3-1 4.2-3 5.500z"/></symbol>
+  <symbol id="i-sabit" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M3 9v6M21 9v6M9 3h6M9 21h6"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle class="dolu" cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-dinle" viewBox="0 0 24 24"><path d="M4 15v-2.500a8 8 0 0 1 16 0V15"/><rect x="3" y="14" width="4" height="6.5" rx="1.5"/><rect x="17" y="14" width="4" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-konus" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-korna" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L15 19V5L7.5 9.500zM18.5 9v6"/></symbol>
+</svg>
 <header>
-  <img src="simge.png" alt="" width="26" height="26">
+  <img src="simge.png" alt="" width="28" height="28">
   <h1>Enkaz Robotu</h1>
   <div class="cipler">
     <span class="cip" id="cKopru">Robot</span>
@@ -17,47 +29,43 @@
   </div>
   <span class="bosluk"></span>
   <button id="bGuncelle">Güncelle</button>
-  <button id="bKilavuz">Kılavuz <kbd>H</kbd></button>
-  <button id="bAyar">Ayarlar <kbd>O</kbd></button>
-  <button id="bTam">Tam ekran <kbd>F</kbd></button>
+  <button id="bKilavuz" title="Kılavuz (H)"><svg class="ik"><use href="#i-kilavuz"/></svg><span>Kılavuz</span></button>
+  <button id="bAyar" title="Ayarlar (O)"><svg class="ik"><use href="#i-ayar"/></svg><span>Ayarlar</span></button>
+  <button id="bTam" title="Tam ekran (F)"><svg class="ik"><use href="#i-tam"/></svg><span>Tam ekran</span></button>
 </header>
 
 <main>
   <aside id="solPanel">
     <section>
       <h2>Sürüş</h2>
-      <div class="tuslar">
-        <div class="tus" data-yon="ileri" style="grid-area:w"><b>W</b><i>ileri</i></div>
-        <div class="tus" data-yon="sol" style="grid-area:a"><b>A</b><i>sola dön</i></div>
-        <div class="tus" data-yon="geri" style="grid-area:s"><b>S</b><i>geri</i></div>
-        <div class="tus" data-yon="sag" style="grid-area:d"><b>D</b><i>sağa dön</i></div>
-        <div class="tus dur" id="tDur" style="grid-area:x"><b>Boşluk</b><i>dur</i></div>
+      <div class="surus">
+        <div class="motor"><div class="ikiYon"><div id="mSol"></div></div><output id="mSolY">-</output><output class="akim" id="akimSol">-</output></div>
+        <div class="tuslar">
+          <div class="tus" data-yon="ileri" style="grid-area:w">W</div>
+          <div class="tus" data-yon="sol" style="grid-area:a">A</div>
+          <div class="tus" data-yon="geri" style="grid-area:s">S</div>
+          <div class="tus" data-yon="sag" style="grid-area:d">D</div>
+        </div>
+        <div class="motor"><div class="ikiYon"><div id="mSag"></div></div><output id="mSagY">-</output><output class="akim" id="akimSag">-</output></div>
       </div>
-      <p class="not" id="surusNot">Ok tuşları da çalışır. Tuşu bırakınca robot durur.</p>
-    </section>
-    <section>
-      <h2>Hız <output id="hizYazi"></output></h2>
+      <h3>Hız <output id="hizYazi"></output></h3>
       <div class="kademe" id="kademe"></div>
-      <p class="not"><kbd>1</kbd> … <kbd>5</kbd> tuşlarıyla seç</p>
     </section>
     <section>
-      <h2>Işık <output id="isikYazi"></output></h2>
-      <div class="satir">
-        <button id="bIsik" class="genis">Aç / kapat <kbd>L</kbd></button>
-      </div>
+      <button id="bIsik" class="anahtar"><svg class="ik"><use href="#i-isik"/></svg>Işık <output id="isikYazi"></output><kbd>L</kbd></button>
       <input type="range" id="isik" min="5" max="100" step="5" aria-label="Işık parlaklığı">
     </section>
-    <section data-bakim hidden>
-      <h2>Drift modu <em id="driftHal"></em></h2>
-      <button id="bDrift" class="genis">Drift</button>
-      <label class="not">Sertlik <b id="driftSertY"></b><input type="range" id="driftSert" min="0" max="100" step="10"></label>
-    </section>
     <section>
-      <h2>Kayıt ve görüntü</h2>
-      <button id="bSabitle" class="genis">Sabitleme <kbd>G</kbd></button>
+      <button id="bSabitle" class="anahtar"><svg class="ik"><use href="#i-sabit"/></svg>Sabitleme<kbd>G</kbd></button>
       <label class="not" id="sabitGucAlani">Güç <b id="sabitGucY"></b><input type="range" id="sabitGuc" min="1" max="10" step="1"></label>
-      <button id="bFoto" class="genis">Fotoğraf çek <kbd>P</kbd></button>
-      <button id="bVideo" class="genis">Video kaydı <kbd>R</kbd></button>
+      <div class="ikili">
+        <button id="bFoto"><svg class="ik"><use href="#i-foto"/></svg>Foto<kbd>P</kbd></button>
+        <button id="bVideo"><svg class="ik"><use href="#i-video"/></svg>Video<kbd>R</kbd></button>
+      </div>
+    </section>
+    <section data-bakim hidden>
+      <button id="bDrift" class="anahtar">Drift modu <em id="driftHal"></em></button>
+      <label class="not">Sertlik <b id="driftSertY"></b><input type="range" id="driftSert" min="0" max="100" step="10"></label>
     </section>
   </aside>
 
@@ -73,37 +81,31 @@
   </div>
 
   <aside id="sagPanel">
-    <section>
+    <section id="batarya">
       <h2>Batarya <output id="volt">-</output></h2>
       <div class="cubukYazi"><div class="cubuk"><div id="bataryaDolu"></div></div><output id="bataryaYuzde"></output></div>
-      <p class="not" id="bataryaNot">Ölçüm bekleniyor</p>
-    </section>
-    <section>
-      <h2>Motorlar</h2>
-      <div class="motor"><span>Sol</span><div class="ikiYon"><div id="mSol"></div></div><output id="mSolY">-</output></div>
-      <div class="motor"><span>Sağ</span><div class="ikiYon"><div id="mSag"></div></div><output id="mSagY">-</output></div>
-      <div class="akim"><span>Akım</span><output id="akim">-</output></div>
-    </section>
-    <section>
-      <h2>Sıcaklık</h2>
-      <div class="akim"><span>Raspberry Pi</span><output id="isiPi">-</output></div>
-      <div class="akim"><span>Pico (motor kartı)</span><output id="isiPico">-</output></div>
+      <div class="isilar">
+        <div><output id="isiPi">-</output><span>Raspberry Pi</span></div>
+        <div><output id="isiPico">-</output><span>Pico</span></div>
+      </div>
     </section>
     <section>
       <h2>Ses <em id="sesHal">bağlı değil</em></h2>
-      <button class="genis" id="bDinle" disabled>Ortamı dinle <kbd>M</kbd></button>
+      <button class="anahtar" id="bDinle" disabled><svg class="ik"><use href="#i-dinle"/></svg>Ortamı dinle<kbd>M</kbd></button>
       <div class="cubuk ince" id="sesCubuk"><div id="sesDolu"></div></div>
       <label class="not">Dinleme sesi<input type="range" id="dinleSes" min="0" max="400" step="10"></label>
-      <p class="not">Yankı ve gürültü engelle <kbd>N</kbd></p>
+      <p class="not ara">Yankı ve gürültü engelle <kbd>N</kbd></p>
       <div class="kademe" id="gelenTemiz"></div>
-      <button class="genis" id="bKonus" disabled>Konuş (basılı tut) <kbd>T</kbd></button>
-      <button class="genis" id="bKorna" disabled>Korna (basılı tut) <kbd>K</kbd></button>
-      <label class="not">Hoparlör sesi<input type="range" id="hopSes" min="0" max="100" step="5"></label>
+      <div class="ikili basili-tut">
+        <button id="bKonus" disabled><svg class="ik"><use href="#i-konus"/></svg>Konuş<kbd>T</kbd></button>
+        <button id="bKorna" disabled><svg class="ik"><use href="#i-korna"/></svg>Korna<kbd>K</kbd></button>
+      </div>
+      <p class="not orta">Basılı tuttukça çalışır</p>
+      <label class="not ara">Hoparlör sesi<input type="range" id="hopSes" min="0" max="100" step="5"></label>
       <p class="not" id="sesNot"></p>
     </section>
     <section data-bakim hidden>
-      <h2>Piyasa modu <em id="piyasaHal"></em></h2>
-      <button id="bPiyasa" class="genis">Telefondan müzik</button>
+      <button id="bPiyasa" class="anahtar">Telefondan müzik <em id="piyasaHal"></em></button>
       <div id="gucAlani" hidden>
         <label class="not">Güçlendirme <b id="gucY"></b><input type="range" id="guc" min="100" max="150" step="5"></label>
         <p class="not">Cızırdarsa ya da robot kapanırsa kıs. Hoparlör 3 W, amfi Pi'nin USB'sinden besleniyor.</p>
@@ -196,7 +198,7 @@
       </ol>
       <h3>Tuşlar</h3>
       <table>
-        <tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>İleri, geri</td></tr>
+        <tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>İleri, geri. Ok tuşları da çalışır, tuşu bırakınca robot durur</td></tr>
         <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>Tek başına: olduğu yerde döner. W ya da S ile birlikte: giderken döner</td></tr>
         <tr><td><kbd>Boşluk</kbd></td><td>Dur. Yeniden gitmek için tuşu bırakıp tekrar bas</td></tr>
         <tr><td><kbd>1</kbd> - <kbd>5</kbd></td><td>Hız: %20, %40, %60, %80, %100</td></tr>

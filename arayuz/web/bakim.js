@@ -24,7 +24,6 @@ function bakimAyarla(acik) {
   bakim = acik;
   if (!acik) { drift.acik = false; piyasaKapat(); }
   document.querySelectorAll("[data-bakim]").forEach((e) => { e.hidden = !acik; });
-  $("surusNot").hidden = acik;                // sol panel drift'le birlikte kaydırmadan sığsın
   $("bBakim").textContent = acik ? "Çık" : "Aç";
   driftCiz(); piyasaCiz();
 }

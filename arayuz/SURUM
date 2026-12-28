@@ -1,6 +1,4 @@
-1.10.0
-Raspberry Pi'nin ve Pico'nun sıcaklığı sağ panelde görünüyor. Pi 80 °C'yi geçerse uyarı çıkıyor.
-Batarya çubuğunun yanında yüzde yazıyor.
-Kayıt ve görüntü bölümündeki düğmeler birbirinden ayrıldı.
-"Robotta hoparlör takılı" kutusu kalktı, hoparlör hep takılı sayılıyor.
-Robot tarafı da yenilenir.
+1.11.0
+Yeni görünüm: motorların gücü ve akımı sürüş tuşlarının iki yanında, batarya ve sıcaklık bir arada, bütün aç/kapat düğmeleri anahtar biçiminde.
+"Boşluk dur" kutusu ekrandan kalktı. Boşluk tuşu robotu yine durdurur.
+Robot tarafı değişmedi.
