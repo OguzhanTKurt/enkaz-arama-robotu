@@ -75,7 +75,7 @@
   <aside id="sagPanel">
     <section>
       <h2>Batarya <output id="volt">-</output></h2>
-      <div class="cubuk"><div id="bataryaDolu"></div></div>
+      <div class="cubukYazi"><div class="cubuk"><div id="bataryaDolu"></div></div><output id="bataryaYuzde"></output></div>
       <p class="not" id="bataryaNot">Ölçüm bekleniyor</p>
     </section>
     <section>
@@ -83,6 +83,11 @@
       <div class="motor"><span>Sol</span><div class="ikiYon"><div id="mSol"></div></div><output id="mSolY">-</output></div>
       <div class="motor"><span>Sağ</span><div class="ikiYon"><div id="mSag"></div></div><output id="mSagY">-</output></div>
       <div class="akim"><span>Akım</span><output id="akim">-</output></div>
+    </section>
+    <section>
+      <h2>Sıcaklık</h2>
+      <div class="akim"><span>Raspberry Pi</span><output id="isiPi">-</output></div>
+      <div class="akim"><span>Pico (motor kartı)</span><output id="isiPico">-</output></div>
     </section>
     <section>
       <h2>Ses <em id="sesHal">bağlı değil</em></h2>
@@ -94,7 +99,6 @@
       <button class="genis" id="bKonus" disabled>Konuş (basılı tut) <kbd>T</kbd></button>
       <button class="genis" id="bKorna" disabled>Korna (basılı tut) <kbd>K</kbd></button>
       <label class="not">Hoparlör sesi<input type="range" id="hopSes" min="0" max="100" step="5"></label>
-      <label class="not secim"><input type="checkbox" id="hopVar"> Robotta hoparlör takılı</label>
       <p class="not" id="sesNot"></p>
     </section>
     <section data-bakim hidden>
@@ -200,7 +204,7 @@
         <tr><td><kbd>G</kbd></td><td>Görüntü sabitlemeyi (titreşim azaltma) aç, kapat. Gücünü soldaki çubuk ayarlar: arttıkça görüntü yakınlaşır, dönerken biraz geç kayar</td></tr>
         <tr><td><kbd>M</kbd></td><td>Robotun mikrofonunu dinle, kapat</td></tr>
         <tr><td><kbd>N</kbd></td><td>Robottan gelen seste yankı ve gürültü engelleme: Hiç, Az, Çok</td></tr>
-        <tr><td><kbd>T</kbd> <kbd>K</kbd></td><td>Basılı tut: konuş, korna çal. Robotta hoparlör takılı olmalı</td></tr>
+        <tr><td><kbd>T</kbd> <kbd>K</kbd></td><td>Basılı tut: konuş, korna çal.</td></tr>
         <tr><td><kbd>P</kbd> <kbd>R</kbd></td><td>Fotoğraf çek, video kaydını başlat ya da bitir</td></tr>
         <tr><td><kbd>F</kbd> <kbd>O</kbd> <kbd>H</kbd></td><td>Tam ekran, ayarlar, kılavuz</td></tr>
       </table>
@@ -218,6 +222,8 @@
         <tr><td>Ses çok kısık</td><td>Dinleme sesi çubuğunu sağa çek, bilgisayarın sesini aç</td></tr>
         <tr><td>Ötme, çınlama</td><td>Yankı ve gürültü engellemeyi Az ya da Çok yap (N). Sürerse sesi kıs ya da kulaklık kullan</td></tr>
         <tr><td>Dururken akım yüksek</td><td>0'a yakın olmalı. 0,5 A'in üstünde geziyorsa motor kartında eski kod vardır: Güncelle düğmesine bas</td></tr>
+        <tr><td>Raspberry Pi çok ısındı</td><td>80 °C'yi geçince Pi kendini yavaşlatır. Fan dönüyor mu, hava delikleri açık mı? Soğuyana kadar robotu dinlendir</td></tr>
+        <tr><td>Batarya yüzdesi</td><td>Voltajdan tahmin edilir. Sürerken voltaj düştüğü için yüzde robot 3 saniye durunca yenilenir</td></tr>
         <tr><td>Batarya düşük</td><td>Sürmeyi bırak, bataryayı şarj et</td></tr>
         <tr><td>Isınma, koku</td><td>XT60 fişini hemen çek</td></tr>
       </table>

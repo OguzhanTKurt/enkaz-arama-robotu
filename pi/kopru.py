@@ -11,9 +11,11 @@ Bağlantıyı kendi seçer: Pi'nin USB'sinde Pico varsa onu, yoksa UART'ı
 UDP (PC -> Pi)      S,<sol>,<sag>,<led>            sol/sag -100..100, led 0..100
 UDP (Pi -> PC)      T,<pico>,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>
                     pico: 1 = Pico cevap veriyor; ölçülemeyen değer -1
+                    H,<Pi>,<Pico>               sıcaklık, °C; bilinmeyen boş
 Pico (iki yön)      aynı düzen, sonunda *XX sağlama toplamı:  S,50,50,0*1F
                     Durum sorusu: P*50 (100 ms'de bir)
                     Pico'dan gelen: T,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>*XX
+                                      C,<0,1 °C>*XX  (saniyede bir)
 
 Kullanım:  python3 kopru.py            (normalde robot-kopru servisi çalıştırır)
 """
@@ -30,9 +32,21 @@ PC_ZAMAN_ASIMI = 0.25     # s, PC'den komut gelmezse dur
 PICO_ZAMAN_ASIMI = 0.5    # s, Pico'dan telemetri gelmezse "yok" say
 DURUM_ARALIGI = 0.1       # s, PC'ye durum gönderme aralığı
 PORT_DENEME = 2.0         # s, Pico'nun portunu arama ve açma aralığı
+ISI_ARALIGI = 1.0         # s, PC'ye sıcaklık gönderme aralığı
+ISI_ZAMAN_ASIMI = 5.0     # s, Pico'dan sıcaklık gelmezse bilinmiyor say
 SORU_ARALIGI = 0.1        # s, Pico'ya durum sorma aralığı
 UART_PORTU = "/dev/serial0"
+PI_ISI = "/sys/class/thermal/thermal_zone0/temp"
 USB_URETICI = "2e8a"      # Raspberry Pi
+
+
+def pi_isisi() -> str:
+    """Pi'nin işlemci sıcaklığı, °C; okunamazsa boş."""
+    try:
+        with open(PI_ISI) as dosya:
+            return f"{int(dosya.read()) / 1000:.1f}"
+    except (OSError, ValueError):
+        return ""
 
 
 def pico_portu() -> str:
@@ -179,7 +193,8 @@ def main() -> None:
     pico = ("1", "0", "0", "-1", "-1", "-1")   # failsafe, sol, sag, mV, mA, mA
     pico_var = False
     son_pico = -PICO_ZAMAN_ASIMI
-    son_durum = son_soru = 0.0
+    pico_isi, son_pico_isi = "", 0.0
+    son_durum = son_soru = son_isi = 0.0
 
     while True:
         seri.ac(time.monotonic())
@@ -208,6 +223,8 @@ def main() -> None:
                 alan = coz(satir)
                 if alan and alan[0] == "T" and len(alan) == 7:
                     pico, son_pico = tuple(alan[1:]), simdi
+                elif alan and alan[0] == "C" and len(alan) == 2 and alan[1].lstrip("-").isdigit():
+                    pico_isi, son_pico_isi = f"{int(alan[1]) / 10:.1f}", simdi
 
         if pico_var != (simdi - son_pico < PICO_ZAMAN_ASIMI):
             pico_var = not pico_var
@@ -226,6 +243,10 @@ def main() -> None:
             son_durum = simdi
             try:
                 sock.sendto(f"T,{int(pico_var)},{','.join(pico)}".encode(), pc)
+                if simdi - son_isi >= ISI_ARALIGI:
+                    son_isi = simdi
+                    taze = simdi - son_pico_isi < ISI_ZAMAN_ASIMI
+                    sock.sendto(f"H,{pi_isisi()},{pico_isi if taze else ''}".encode(), pc)
             except OSError:
                 pass
 

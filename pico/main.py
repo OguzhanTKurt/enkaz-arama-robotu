@@ -11,13 +11,14 @@ yanık = komut geliyor, sönük = failsafe.
 Gelen:   S,<sol>,<sag>,<led>*XX   sürüş komutu
          P*50                     durum sorusu (motorları çalışır tutmaz)
 Giden:  T,<failsafe>,<sol>,<sag>,<mV>,<sol mA>,<sag mA>*XX
+        C,<Pico'nun sıcaklığı, 0,1 °C>*XX       saniyede bir
 Pico yalnız sorulunca yazar; okuyan yokken USB yazması döngüyü bekletebilir.
 (INA219 cevap vermiyorsa değeri -1 olur; sürüş bundan etkilenmez.)
 """
 import select
 import sys
 import time
-from machine import I2C, Pin, PWM, UART
+from machine import ADC, I2C, Pin, PWM, UART
 
 try:
     from ayar import SAG_YON, SOL_YON
@@ -29,6 +30,7 @@ DONGU_MS = 10
 RAMPA_ADIM = 5            # % / döngü: 0'dan 100'e 200 ms
 FAILSAFE_MS = 500
 BEKLEME_MS = 1000         # failsafe başladıktan sonra bu kadar frende kal
+SICAKLIK_MS = 1000
 TELEMETRI_MS = 90         # köprü 100 ms'de bir sorar
 
 # (PWM, IN1, IN2, yön). Tek motor ters dönüyorsa o motorun iki teli değiştirilir;
@@ -125,6 +127,12 @@ class Ina219:
         self.toplam = self.sayi = 0
 
 
+def sicaklik(adc):
+    """Pico'nun iç sensörü, 0,1 °C. Yaklaşıktır, birkaç derece şaşabilir."""
+    ham = sum(adc.read_u16() for _ in range(16)) / 16
+    return round((27 - (ham * 3.3 / 65535 - 0.706) / 0.001721) * 10)
+
+
 def saglama(veri):
     t = 0
     for b in veri:
@@ -208,10 +216,11 @@ def calis():
     ina_sag = Ina219(i2c, INA_SAG)
     ina_sira = [ina_sol, ina_sag]
     far = pwm_ac(15, 1000)
+    isi = ADC(4)                           # 4: çipin iç sıcaklık sensörü
 
     hedef_sol = hedef_sag = sol = sag = 0
     failsafe = True                        # ilk komut gelene kadar sürücüler kapalı
-    son_komut = son_telemetri = time.ticks_ms()
+    son_komut = son_telemetri = son_isi = time.ticks_ms()
 
     while True:
         basla = time.ticks_ms()
@@ -254,6 +263,9 @@ def calis():
             govde = "T,%d,%d,%d,%d,%d,%d" % (
                 failsafe, sol, sag, max(ina_sol.mv, ina_sag.mv), ina_sol.ma, ina_sag.ma)
             soran.yaz(paketle(govde))
+            if time.ticks_diff(basla, son_isi) >= SICAKLIK_MS:
+                son_isi = basla
+                soran.yaz(paketle("C,%d" % sicaklik(isi)))
             soran = None
 
         kalan = DONGU_MS - time.ticks_diff(time.ticks_ms(), basla)

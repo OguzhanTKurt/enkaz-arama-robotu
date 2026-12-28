@@ -7,7 +7,7 @@ const GONDERME_MS = 50;
 
 const ayar = Object.assign(
   { pi: "", hiz: 40, donus: 33, volt: 9.9, cevir: false, sabitle: true, sabitGuc: EIS_GUC, cizgi: false, parlaklik: 100,
-    dinleSes: 100, hopSes: 80, hopVar: false, gelenTemiz: 1, gidenTemiz: 1, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
+    dinleSes: 100, hopSes: 80, gelenTemiz: 1, gidenTemiz: 1, gelistirici: false, guc: 100, driftSert: 50, giris: null, cikis: null, zaman: 0 },
   JSON.parse(localStorage.getItem("ayar") || "{}"));
 // Ayarlar programda da saklanır: adresi (port) değişirse tarayıcınınki boş gelir
 let ayarSayaci = 0, ayarGeldi = false;
@@ -146,7 +146,7 @@ function baglan() {
   ws.onmessage = ({ data }) => {
     if (data instanceof ArrayBuffer) return new Uint8Array(data, 0, 1)[0] === 2 ? sesGeldi(data) : kare(data);
     const m = JSON.parse(data);
-    if (m.t === "durum") { kopruVar = m.kopru; durum = m.d || null; goster(); }
+    if (m.t === "durum") { kopruVar = m.kopru; durum = m.d || null; isi = m.isi || [null, null]; goster(); }
     else if (m.t === "kodek") kodekKur(m.k);
     else if (m.t === "ses") sesDurumu(m);
     else if (m.t === "surum") surumGeldi(m.surum);
@@ -166,7 +166,24 @@ function baglan() {
 
 const cip = (id, hal) => { $(id).className = "cip " + (hal === null ? "" : hal ? "iyi" : "kotu"); };
 const amper = (ma) => (ma < 0 ? "?" : (ma / 1000).toFixed(2) + " A");
-let volt = null, kopruOnceki = false;
+let volt = null, kopruOnceki = false, isi = [null, null];
+
+// Boştaki lityum iyon hücrenin gerilimi (V) ve doluluğu (%). Yük altında gerilim düşer,
+// bu yüzden yüzde yalnız motorlar bir süre durunca yenilenir.
+const DOLULUK = [[3.0, 0], [3.45, 5], [3.68, 10], [3.74, 20], [3.77, 30], [3.79, 40], [3.82, 50],
+  [3.87, 60], [3.92, 70], [3.98, 80], [4.06, 90], [4.2, 100]];
+const DINLENME_MS = 3000, PI_SICAK = 80;       // °C, Pi 4 bu sıcaklıkta yavaşlamaya başlar
+let yuzde = null, sonHareket = -DINLENME_MS;
+function doluluk(paket) {
+  const v = paket / 3, i = DOLULUK.findIndex(([g]) => g >= v);
+  if (i < 1) return i ? 100 : 0;
+  const [v0, y0] = DOLULUK[i - 1], [v1, y1] = DOLULUK[i];
+  return y0 + (y1 - y0) * (v - v0) / (v1 - v0);
+}
+function isiCiz(id, c, sinir) {
+  $(id).textContent = c == null ? "-" : Math.round(c) + " °C";
+  $(id).className = c != null && c >= sinir ? "kotu" : "";
+}
 
 function motorCiz(id, v) {
   $(id + "Y").textContent = v === null ? "-" : "%" + v;
@@ -190,18 +207,25 @@ function goster() {
   else volt = volt === null ? mv / 1000 : volt * 0.8 + mv / 1000 * 0.2;
   const dusuk = volt !== null && volt < ayar.volt;
   $("volt").textContent = volt === null ? "-" : volt.toFixed(1) + " V";
-  // 3S: 12,6 V dolu, uyarı sınırı boş sayılır. Yük altında gerilim düştüğü için yaklaşıktır.
-  const oran = volt === null ? 0 : Math.max(0, Math.min(1, (volt - ayar.volt) / (12.6 - ayar.volt)));
-  $("bataryaDolu").style.width = Math.max(volt === null ? 0 : 4, oran * 100) + "%";
+  const simdi = performance.now();
+  if (sol || sag) sonHareket = simdi;
+  if (volt === null) yuzde = null;
+  else if (yuzde === null) yuzde = doluluk(volt);
+  else if (simdi - sonHareket >= DINLENME_MS) yuzde += (doluluk(volt) - yuzde) * 0.03;
+  $("bataryaDolu").style.width = (yuzde === null ? 0 : Math.max(4, yuzde)) + "%";
+  $("bataryaYuzde").textContent = yuzde === null ? "" : "%" + Math.round(yuzde);
+  isiCiz("isiPi", kopruVar ? isi[0] : null, PI_SICAK);
+  isiCiz("isiPico", kopruVar ? isi[1] : null, 70);
   $("bataryaDolu").className = dusuk ? "kotu" : "";
   $("bataryaNot").textContent = volt === null ? (picoVar ? "Ölçülemiyor" : "Ölçüm bekleniyor")
-    : dusuk ? "Düşük, sürmeyi bırak ve şarj et" : "Çubuk yaklaşıktır, sürerken biraz düşer";
+    : dusuk ? "Düşük, sürmeyi bırak ve şarj et" : "Yüzde tahmindir, robot durunca yenilenir";
 
   const u = devredildi ? "Arayüz başka bir pencerede açıldı, bu pencereyi kapat"
     : ws?.readyState !== WebSocket.OPEN ? "Program kapandı, yeniden aç"
     : !kopruVar ? "Robotla bağlantı yok"
     : !picoVar ? "Motor kartı cevap vermiyor"
     : dusuk ? `Batarya düşük: ${volt.toFixed(1)} V`
+    : isi[0] >= PI_SICAK ? `Raspberry Pi çok ısındı: ${Math.round(isi[0])} °C`
     : failsafe && basili.size ? "Motorlar güvenlik için durdu" : "";
   $("uyari").hidden = !u;
   $("uyari").textContent = u;

@@ -95,8 +95,6 @@ const sesIzi = () => (dinliyor && ortam ? ortam.kayit.stream.getAudioTracks() : 
 
 // --- Konuşma ve korna
 
-const hoparlorUyar = () => { if (!ayar.hopVar) bildir("Robotta hoparlör takılı değilse ses duyulmaz."); };
-
 async function konus(acik) {
   konusIstek = acik;
   if (!acik) {
@@ -127,7 +125,6 @@ async function konus(acik) {
     } catch (h) { return bildir(mikrofonHatasi(h)); }
   }
   if (!konusIstek) return bildir("Mikrofon hazır, konuşmak için T'ye basılı tut.");
-  hoparlorUyar();
   konusuyor = true; kazancUygula(); sesCiz();
 }
 
@@ -152,7 +149,6 @@ async function korna(acik) {
   }
   if (!sesDur.cikis) return bildir(sesNedeni());
   if (!(await ortamKur()) || !kornaIstek) return;
-  hoparlorUyar();
   kornaCaliyor = true; kazancUygula(); sesCiz();
 }
 
@@ -209,7 +205,7 @@ function sesCiz() {
   $("sesHal").classList.toggle("iyiYazi", !!s.kart && !s.hata);
   $("sesNot").textContent = sesNedeni()
     || (eksik.cikis ? "Seçili hoparlör takılı değil, ses varsayılandan çıkıyor." : "")
-    || (eksik.giris ? "Seçili mikrofon takılı değil, varsayılan kullanılıyor." : "") || (ayar.hopVar ? "" : "Hoparlör yokken konuş ve korna duyulmaz.");
+    || (eksik.giris ? "Seçili mikrofon takılı değil, varsayılan kullanılıyor." : "");
 }
 
 for (const [id, is_] of [["bKonus", konus], ["bKorna", korna]]) {
@@ -221,7 +217,5 @@ for (const id of ["dinleSes", "hopSes"]) {
   $(id).value = ayar[id];
   $(id).addEventListener("input", () => { ayar[id] = +$(id).value; ayarYaz(); kazancUygula(); });
 }
-$("hopVar").checked = ayar.hopVar;
-$("hopVar").addEventListener("change", () => { ayar.hopVar = $("hopVar").checked; ayarYaz(); sesCiz(); });
 setInterval(() => { if (performance.now() - sonSes > 400) $("sesDolu").style.width = "0"; }, 200);
 sesCiz();
