@@ -6,10 +6,17 @@ Kasa rev3g için. Aks aralığı 134 mm. Lastik dış çapı Ø131, bu yüzden a
 |---|---|---|---|---|
 | jant_rev3g_e.stl | PETG | 4 | dosyadaki gibi (düz dış yüz tablada) | ~60-65 g/adet |
 | gobek_kapagi_rev3g_e.stl | istediğin renk | 4 | dosyadaki gibi (kubbeli yüz tablada) | ~1 g/adet |
-| lastik_tpu_rev3g.stl | TPU | 4 | dosyadaki gibi (yatık halka) | ~20 g/adet |
+| lastik_tpu_rev3g_f.stl | TPU | 4 | dosyadaki gibi (yatık halka) | ~19 g/adet |
 
 0,28 mm katman, destek yok. Jant Ø128 x 19,5, lastik Ø131; ikisi de tablaya sığar.
-`_BASMA` ile biten jantlar eski çizimlerdir, basma.
+`_BASMA` ile biten dosyalar eski çizimlerdir, basma (lastik_tpu_rev3g_BASMA.stl dahil).
+
+## Lastik f (29 Ara): lastiğin dışa açılması düzeltildi
+- Eski lastik 15,4 mm enindeydi ama jantın oturma yüzünde 14,4 mm yer var: iç kenardaki 45° koni yüzeyi 1,2 mm yiyor. Fazla kalan 1 mm, lastiğin dış kenarını Ø128 yan kenarın üstüne çıkarıyordu. Dış kenar yaklaşık 1,2 mm yükseliyor, iki lastikte toplam 2,4 mm; 3 mm boşluktan geriye çok az kalıyor.
+- f: en 15,2 mm, iç çapın iki kenarında 1,6 mm 45° pah (koniye oturur, iki yönde de takılır). Dış çap Ø131, iç çap Ø125, kalınlık ve yivler aynı, aynı sıkılıkta oturur.
+- Jantla çakışma (lastik gerilmiş hâlde): iç kenara dayalı, ortada ve dış kenara dayalı 0 mm³. Her iki yanda 0,2 mm pay.
+- Kesit: lastik_f_kesit.png. Kaynak: lastik_rev3g_f.py, kontrol lastik_cakisma_f.py.
+- Basmadan deneme: eski lastiği çıkar, bir kenarından 1 mm şeridi makas ya da maket bıçağıyla düzgünce kes, kesik kenar dışa gelecek şekilde tak.
 
 ## e'de ne var (c ve d'ye göre)
 - Sıkma vidası plastiğe diş açmıyor, M3 somuna giriyor (c'de diş açıyordu).
@@ -37,7 +44,7 @@ Jant, somun ve vida birlikte kontrol edildi: iki konumda da çakışma 0 mm³.
 - Lastik dosyası ve lastik oturma ölçüleri değişmedi.
 
 ## Ölçüler
-- Jantın lastik oturan yüzü Ø125,6. Lastiğin iç çapı Ø125, kalınlığı 3 mm, eni 15,4 mm. Lastik 0,3 mm gerilerek, iki yan kenarın arasına oturur.
+- Jantın lastik oturan yüzü Ø125,6. Lastiğin (f) iç çapı Ø125, kalınlığı 3 mm, eni 15,2 mm, iç kenarları 1,6 mm pahlı. Lastik 0,3 mm gerilerek, iki yan kenarın arasına oturur.
 - Jantın iki yan kenarı Ø128; lastiğin dış yüzünden 1,5 mm aşağıda kalır.
 - Mil deliği D biçiminde: Ø4,35, düz yüz merkezden 1,75 mm (b'de oturan ölçü). Mil yaklaşık 0,25 mm boşlukla girer.
 
